@@ -157,17 +157,17 @@ export default function ImageCropModal({
           initial={{ scale: 0.95, y: 16 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.95, y: 16 }}
-          className="w-full max-w-3xl bg-[#1c1c1c] border border-[#8c7355] text-[#fcfbf9] shadow-2xl flex flex-col overflow-hidden"
+          className="w-full max-w-3xl bg-ui-sheet border border-ui-spot text-ui-ink shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 sm:px-6 sm:py-4 border-b border-[#333333] bg-[#171717]">
+          <div className="flex items-center justify-between p-4 sm:px-6 sm:py-4 border-b border-ui-rule bg-ui-paper">
             <div className="flex items-center gap-2.5">
-              <Crop className="w-4 h-4 text-[#8c7355]" />
+              <Crop className="w-4 h-4 text-ui-spot" />
               <div>
-                <span className="font-mono font-bold text-[10px] text-[#8c7355] uppercase tracking-wider block">
+                <span className="font-mono font-bold text-[11px] text-ui-spot uppercase tracking-wider block">
                   CROP &amp; POSITION TOOL // OPENGRAPH
                 </span>
-                <h3 className="font-display font-bold text-base sm:text-lg text-[#fcfbf9]">
+                <h3 className="font-display font-bold text-base sm:text-lg text-ui-ink">
                   Crop Gambar OpenGraph ({targetWidth} × {targetHeight} px)
                 </h3>
               </div>
@@ -176,7 +176,7 @@ export default function ImageCropModal({
               type="button"
               onClick={onClose}
               disabled={isProcessing}
-              className="p-1.5 border border-[#3a3835] hover:border-[#8c7355] text-[#d8d2c7] hover:text-[#fcfbf9] cursor-pointer"
+              className="p-1.5 border border-ui-rule hover:border-ui-spot text-ui-soft hover:text-ui-ink cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -195,21 +195,21 @@ export default function ImageCropModal({
               onZoomChange={setZoom}
               classes={{
                 containerClassName: 'w-full h-full',
-                cropAreaClassName: '!border-2 !border-[#8c7355] !shadow-[0_0_0_9999px_rgba(0,0,0,0.7)]',
+                cropAreaClassName: '!border-2 !border-ui-spot !shadow-[0_0_0_9999px_rgba(0,0,0,0.7)]',
               }}
             />
             {/* Guide badge */}
-            <div className="absolute top-3 left-3 pointer-events-none z-10 px-2.5 py-1 bg-black/75 border border-[#8c7355]/60 text-[10px] font-mono font-bold text-[#8c7355] uppercase">
+            <div className="absolute top-3 left-3 pointer-events-none z-10 px-2.5 py-1 bg-black/75 border border-ui-spot text-[11px] font-mono font-bold text-ui-spot uppercase">
               Rasio Terkunci: 1.91:1 ({targetWidth}×{targetHeight})
             </div>
           </div>
 
           {/* Controls Bar */}
-          <div className="p-4 sm:px-6 bg-[#171717] border-t border-[#333333] space-y-3">
+          <div className="p-4 sm:px-6 bg-ui-paper border-t border-ui-rule space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               {/* Zoom Slider */}
               <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
-                <ZoomOut className="w-3.5 h-3.5 text-[#8c857b]" />
+                <ZoomOut className="w-3.5 h-3.5 text-ui-soft" />
                 <input
                   type="range"
                   min={1}
@@ -217,10 +217,10 @@ export default function ImageCropModal({
                   step={0.05}
                   value={zoom}
                   onChange={(e) => setZoom(Number(e.target.value))}
-                  className="w-full accent-[#8c7355] cursor-pointer bg-[#262626] h-1.5 rounded-none"
+                  className="w-full accent-[#8c7355] cursor-pointer bg-ui-paper h-1.5 rounded-none"
                 />
-                <ZoomIn className="w-3.5 h-3.5 text-[#8c857b]" />
-                <span className="font-mono text-[11px] text-[#8c7355] w-12 text-right">
+                <ZoomIn className="w-3.5 h-3.5 text-ui-soft" />
+                <span className="font-mono text-[11px] text-ui-spot w-12 text-right">
                   {Math.round(zoom * 100)}%
                 </span>
               </div>
@@ -230,9 +230,9 @@ export default function ImageCropModal({
                 <button
                   type="button"
                   onClick={() => setRotation((r) => (r + 90) % 360)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1f1f1f] border border-[#3a3835] hover:border-[#8c7355] font-mono text-[11px] text-[#d8d2c7] hover:text-[#fcfbf9] cursor-pointer uppercase"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ui-sheet border border-ui-rule hover:border-ui-spot font-mono text-[11px] text-ui-soft hover:text-ui-ink cursor-pointer uppercase"
                 >
-                  <RotateCw className="w-3 h-3 text-[#8c7355]" />
+                  <RotateCw className="w-3 h-3 text-ui-spot" />
                   <span>Putar +90°</span>
                 </button>
                 <button
@@ -242,25 +242,25 @@ export default function ImageCropModal({
                     setRotation(0);
                     setCrop({ x: 0, y: 0 });
                   }}
-                  className="px-2.5 py-1.5 bg-[#1f1f1f] border border-[#3a3835] hover:border-[#8c7355] font-mono text-[11px] text-[#8c857b] hover:text-[#fcfbf9] cursor-pointer uppercase"
+                  className="px-2.5 py-1.5 bg-ui-sheet border border-ui-rule hover:border-ui-spot font-mono text-[11px] text-ui-soft hover:text-ui-ink cursor-pointer uppercase"
                 >
                   Reset
                 </button>
               </div>
             </div>
 
-            <p className="text-[11px] text-[#8c857b] font-sans leading-relaxed">
+            <p className="text-[11px] text-ui-soft font-sans leading-relaxed">
               💡 Geser gambar untuk menentukan posisi terbaik. Hasil akhir akan dipotong presisi berdimensi <strong>{targetWidth} × {targetHeight} px</strong> berformat <strong>.webp</strong> kualitas tinggi.
             </p>
           </div>
 
           {/* Footer Actions */}
-          <div className="p-4 sm:px-6 bg-[#141414] border-t border-[#292929] flex items-center justify-end gap-3">
+          <div className="p-4 sm:px-6 bg-ui-paper border-t border-ui-rule flex items-center justify-end gap-3">
             <button
               type="button"
               disabled={isProcessing}
               onClick={onClose}
-              className="px-4 py-2 bg-[#1c1c1c] border border-[#3a3835] hover:border-[#fcfbf9] font-mono font-bold text-xs uppercase text-[#d8d2c7] cursor-pointer"
+              className="px-4 py-2 bg-ui-sheet border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs uppercase text-ui-soft cursor-pointer"
             >
               Batal
             </button>
@@ -268,9 +268,9 @@ export default function ImageCropModal({
               type="button"
               disabled={isProcessing}
               onClick={handleApplyCrop}
-              className="inline-flex items-center gap-1.5 px-6 py-2 bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-6 py-2 bg-ui-ink text-ui-paper hover:bg-ui-spot hover:text-ui-paper font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
             >
-              <Check className="w-4 h-4 text-[#16a34a]" />
+              <Check className="w-4 h-4 text-ui-green-ink" />
               <span>{isProcessing ? 'Memproses 1200×630...' : 'Simpan & Terapkan Crop'}</span>
             </button>
           </div>

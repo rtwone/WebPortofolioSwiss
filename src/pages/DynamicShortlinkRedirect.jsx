@@ -1,60 +1,32 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { resolveLink } from '../lib/shortlink';
+import React, { useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import { ExternalLink, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 export default function DynamicShortlinkRedirect() {
   const { slug } = useParams();
-  const { siteContent, recordShortlinkClick } = usePortfolioData();
-  const [notFound, setNotFound] = useState(false);
-  const hasTriggeredRef = useRef(false);
+  const { siteContent, recordShortlinkClick, loading, settingsError, refreshData, language } = usePortfolioData();
+  const { state, url, id } = resolveLink(slug, siteContent?.shortlinks, loading, settingsError);
+  const triggered = useRef(null);
 
   useEffect(() => {
-    if (!slug) return;
-    const cleanSlug = slug.toLowerCase().trim();
+    if (state !== 'ready' || triggered.current === slug) return;
+    triggered.current = slug;
+    recordShortlinkClick(id);
+    window.location.replace(url);
+  }, [state, slug, url, id, recordShortlinkClick]);
 
-    // Reserved routes yang tidak boleh di-redirect sebagai shortlink
-    const reserved = ['admin', 'projects'];
-    if (reserved.includes(cleanSlug)) {
-      return;
-    }
-
-    const shortlinks = Array.isArray(siteContent?.shortlinks)
-      ? siteContent.shortlinks
-      : [];
-
-    const matched = shortlinks.find(
-      (s) => (s.slug || '').toLowerCase().trim() === cleanSlug && s.is_active !== false
+  if (state === 'error') {
+    return (
+      <main className="min-h-screen grid place-content-center gap-5 text-center p-6">
+        <h1>{language === 'id' ? 'Tautan belum bisa dimuat.' : 'Could not load link.'}</h1>
+        <button className="underline" onClick={refreshData}>{language === 'id' ? 'Coba lagi' : 'Retry'}</button>
+      </main>
     );
+  }
 
-    if (matched && matched.target_url) {
-      if (hasTriggeredRef.current) return;
-      hasTriggeredRef.current = true;
-
-      let target = matched.target_url.trim();
-      if (!/^https?:\/\//i.test(target)) {
-        target = `https://${target}`;
-      }
-
-      // Catat hit klik tepat 1 kali saja
-      if (typeof recordShortlinkClick === 'function') {
-        recordShortlinkClick(matched.id || cleanSlug);
-      }
-
-      // Redirect ke target URL
-      window.location.replace(target);
-    } else {
-      // Tunggu sebentar untuk memastikan data selesai termuat dari Supabase/storage
-      const timer = setTimeout(() => {
-        if (!hasTriggeredRef.current) {
-          setNotFound(true);
-        }
-      }, 700);
-      return () => clearTimeout(timer);
-    }
-  }, [slug, siteContent, recordShortlinkClick]);
-
-  if (notFound) {
+  if (state === 'missing') {
     return (
       <div className="min-h-screen bg-[#181818] text-[#fcfbf9] flex flex-col items-center justify-center p-6 text-center select-none">
         <div className="w-12 h-12 rounded-full bg-red-950/60 border border-red-800 flex items-center justify-center mb-4 text-red-300">

@@ -88,12 +88,7 @@ export default async function handler(req, res) {
   }
 
   if (!apiKey || apiKey.includes('re_your_api_key')) {
-    return res.status(200).json({
-      ok: true,
-      simulated: true,
-      message:
-        'RESEND_API_KEY belum diisi di .env. Pesan tetap tersimpan di Inbox Admin.',
-    });
+    return res.status(503).json({ error: 'Email service unavailable' });
   }
 
   try {

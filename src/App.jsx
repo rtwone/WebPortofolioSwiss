@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Outlet, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { PortfolioDataProvider, usePortfolioData } from './context/PortfolioDataContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -9,12 +9,12 @@ import Projects from './components/Projects';
 import Experience from './components/Experience';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
-import SmoothScroll from './components/SmoothScroll';
 import ErrorBoundary from './components/ErrorBoundary';
-import ProjectsArchivePage from './pages/ProjectsArchivePage';
 import NotFoundPage from './pages/NotFoundPage';
 import DynamicShortlinkRedirect from './pages/DynamicShortlinkRedirect';
 
+const ProjectsArchivePage = lazy(() => import('./pages/ProjectsArchivePage'));
+const ServicePage = lazy(() => import('./pages/ServicePage'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 /**
@@ -29,8 +29,12 @@ function SiteVisitTracker() {
 
   useEffect(() => {
     if (hasRecordedRef.current) return;
-    // Hanya catat kunjungan halaman publik utama (/ dan /projects)
-    const isPublicPortfolioRoute = pathname === '/' || pathname === '/projects';
+    // Hanya catat kunjungan halaman publik utama (/ , /projects, /layanan/*)
+    const isPublicPortfolioRoute =
+      pathname === '/' ||
+      pathname === '/projects' ||
+      pathname === '/layanan' ||
+      pathname.startsWith('/layanan/');
     if (!isPublicPortfolioRoute) return;
 
     hasRecordedRef.current = true;
@@ -80,7 +84,23 @@ function AdminShortcutListener() {
   return null;
 }
 
+function PublicLayout() {
+  const { pathname } = useLocation();
+  const scope = pathname === '/' ? 'public' : 'archive';
+  return (
+    <PortfolioDataProvider scope={scope}>
+      <SiteVisitTracker />
+      <Outlet />
+    </PortfolioDataProvider>
+  );
+}
+
 function PublicPortfolioPage() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#contact') document.getElementById('contact')?.scrollIntoView();
+  }, [hash]);
+
   return (
     <div className="theme-portfolio min-h-screen flex flex-col bg-[#f7f5f0] text-[#181818] selection:bg-[#181818] selection:text-[#fcfbf9] transition-colors duration-200">
       {/* Skip to Main Content for Keyboard Accessibility */}
@@ -113,34 +133,24 @@ function PublicPortfolioPage() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <PortfolioDataProvider>
-        <BrowserRouter>
-          <SmoothScroll />
-          <SiteVisitTracker />
-          <AdminShortcutListener />
+      <BrowserRouter>
+        <AdminShortcutListener />
+        <Suspense fallback={<div className="min-h-screen grid place-items-center" role="status">Loading...</div>}>
           <Routes>
-            <Route path="/" element={<PublicPortfolioPage />} />
-            <Route path="/projects" element={<ProjectsArchivePage />} />
-            <Route path="/s/:slug" element={<DynamicShortlinkRedirect />} />
-            <Route path="/:slug" element={<DynamicShortlinkRedirect />} />
-            <Route
-              path="/admin"
-              element={
-                <Suspense
-                  fallback={
-                    <div className="min-h-screen bg-[#181818] text-[#fcfbf9] flex items-center justify-center font-mono font-bold text-xs uppercase tracking-widest">
-                      Loading Admin Console...
-                    </div>
-                  }
-                >
-                  <AdminDashboard />
-                </Suspense>
-              }
-            />
-            <Route path="*" element={<NotFoundPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<PublicPortfolioPage />} />
+              <Route path="/projects" element={<ProjectsArchivePage />} />
+              <Route path="/layanan/:slug?" element={<ServicePage />} />
+            </Route>
+            <Route element={<PortfolioDataProvider key="redirect" scope="redirect"><Outlet /></PortfolioDataProvider>}>
+              <Route path="/s/:slug" element={<DynamicShortlinkRedirect />} />
+              <Route path="/:slug" element={<DynamicShortlinkRedirect />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Routes>
-        </BrowserRouter>
-      </PortfolioDataProvider>
+        </Suspense>
+      </BrowserRouter>
     </ErrorBoundary>
   );
 }

@@ -24,13 +24,13 @@ export const UI_DICTIONARY = {
       academicAffiliation: 'AFILIASI AKADEMIK',
     },
     about: {
-      sectionLabel: '01 / TENTANG SAYA',
+      sectionLabel: 'Tentang saya',
       institutionLabel: 'INSTITUSI & PROGRAM STUDI',
       locationLabel: 'BASIS OPERASIONAL',
       indexPrefix: 'INDEKS //',
     },
     skills: {
-      sectionLabel: '02 / KEAHLIAN & TECH STACK',
+      sectionLabel: 'Keahlian & tech stack',
       verifiedCountSuffix: 'KEAHLIAN & TEKNOLOGI',
       categoryPrefix: 'KATEGORI',
       stackSpec: 'SPESIFIKASI TEKNOLOGI',
@@ -42,7 +42,7 @@ export const UI_DICTIONARY = {
       },
     },
     projects: {
-      sectionLabel: '03 / PROYEK UNGGULAN',
+      sectionLabel: 'Proyek unggulan',
       allCategory: 'Semua',
       categoryLabels: {
         All: 'Semua',
@@ -65,7 +65,7 @@ export const UI_DICTIONARY = {
       archiveHeadingAccent: 'Proyek & Arsip Teknis',
       archiveSubtitle:
         'Indeks menyeluruh seluruh proyek rekayasa perangkat lunak, bot otomatis, sistem informasi, dan desain komunikasi visual yang telah dibangun.',
-      backToHome: '← Kembali ke Beranda',
+      backToHome: 'Kembali ke Beranda',
       searchPlaceholder: 'Cari judul proyek, deskripsi, atau teknologi...',
       noMatchingProjects: 'Tidak ada proyek yang cocok dengan filter atau kata kunci Anda.',
       resetFilter: 'Reset Filter',
@@ -76,7 +76,7 @@ export const UI_DICTIONARY = {
       nextSlide: 'Berikutnya',
     },
     experience: {
-      sectionLabel: '04 / PENGALAMAN & PENDIDIKAN',
+      sectionLabel: 'Pengalaman & pendidikan',
       workHeader: 'PENGALAMAN KERJA & ORGANISASI',
       recordsSuffix: 'RIWAYAT',
       eduHeader: 'PENDIDIKAN & FOKUS AKADEMIK',
@@ -86,7 +86,7 @@ export const UI_DICTIONARY = {
       pillarsCount: '03 PILAR',
     },
     contact: {
-      sectionLabel: '05 / HUBUNGI SAYA',
+      sectionLabel: 'Hubungi saya',
       dispatchLabel: 'UNDANGAN KOLABORASI',
       directEmailLabel: 'SURAT ELEKTRONIK LANGSUNG',
       activeInbox: 'INBOX AKTIF',
@@ -140,13 +140,13 @@ export const UI_DICTIONARY = {
       academicAffiliation: 'ACADEMIC AFFILIATION',
     },
     about: {
-      sectionLabel: '01 / ABOUT ME',
+      sectionLabel: 'About me',
       institutionLabel: 'INSTITUTION & MAJOR',
       locationLabel: 'BASE OF OPERATIONS',
       indexPrefix: 'INDEX //',
     },
     skills: {
-      sectionLabel: '02 / SKILLS & TECH STACK',
+      sectionLabel: 'Skills & tech stack',
       verifiedCountSuffix: 'SKILLS & TECHNOLOGIES',
       categoryPrefix: 'CATEGORY',
       stackSpec: 'STACK SPECIFICATION',
@@ -158,7 +158,7 @@ export const UI_DICTIONARY = {
       },
     },
     projects: {
-      sectionLabel: '03 / FEATURED PROJECTS',
+      sectionLabel: 'Featured projects',
       allCategory: 'All',
       categoryLabels: {
         All: 'All',
@@ -181,7 +181,7 @@ export const UI_DICTIONARY = {
       archiveHeadingAccent: 'Projects & Technical Archive',
       archiveSubtitle:
         'Comprehensive index of software engineering, automated bots, information systems, and visual communication design works.',
-      backToHome: '← Back to Home',
+      backToHome: 'Back to Home',
       searchPlaceholder: 'Search project title, description, or tech stack...',
       noMatchingProjects: 'No projects match your active category or search query.',
       resetFilter: 'Reset Filter',
@@ -192,7 +192,7 @@ export const UI_DICTIONARY = {
       nextSlide: 'Next',
     },
     experience: {
-      sectionLabel: '04 / EXPERIENCE & EDUCATION',
+      sectionLabel: 'Experience & education',
       workHeader: 'WORK & ORGANIZATION EXPERIENCE',
       recordsSuffix: 'RECORDS',
       eduHeader: 'EDUCATION & ACADEMIC FOCUS',
@@ -202,7 +202,7 @@ export const UI_DICTIONARY = {
       pillarsCount: '03 PILLARS',
     },
     contact: {
-      sectionLabel: '05 / GET IN TOUCH',
+      sectionLabel: 'Get in touch',
       dispatchLabel: 'COLLABORATION DISPATCH',
       directEmailLabel: 'DIRECT ELECTRONIC MAIL',
       activeInbox: 'ACTIVE INBOX',
@@ -376,8 +376,8 @@ export const BILINGUAL_SITE_DEFAULTS = {
       metaKeywords:
         'Irfan Hariyanto, Desainer Grafis, Social Media Specialist, Universitas Wiraraja, AI Enthusiast, Sumenep, rtwone',
       ogImageUrl: '',
-      canonicalUrl: 'https://irfanhariyanto.my.id',
-      themeColor: '#f7f5f0',
+      canonicalUrl: 'https://www.irfanhariyanto.my.id',
+      themeColor: '#f5f7fa',
     },
   },
 
@@ -518,8 +518,8 @@ export const BILINGUAL_SITE_DEFAULTS = {
       metaKeywords:
         'Irfan Hariyanto, Graphic Designer, Social Media Specialist, Universitas Wiraraja, AI Enthusiast, Sumenep, rtwone',
       ogImageUrl: '',
-      canonicalUrl: 'https://irfanhariyanto.my.id',
-      themeColor: '#f7f5f0',
+      canonicalUrl: 'https://www.irfanhariyanto.my.id',
+      themeColor: '#f5f7fa',
     },
   },
 };

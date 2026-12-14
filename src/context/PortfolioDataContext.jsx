@@ -1,3 +1,4 @@
+import { saveInbox } from '../lib/delivery';
 import React, {
   createContext,
   useContext,
@@ -5,9 +6,11 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from 'react';
 import {
-  supabase,
+  publicDatabase,
+  publicRealtime,
   isSupabaseConfigured,
   INITIAL_SITE_CONTENT,
   INITIAL_PROJECTS,
@@ -21,11 +24,7 @@ import {
   PROJECT_TRANSLATIONS_EN,
   EXPERIENCE_TRANSLATIONS_EN,
 } from '../lib/i18n';
-import {
-  autoTranslateSiteObject,
-  autoTranslateProjectPayload,
-  autoTranslateExperiencePayload,
-} from '../lib/translator';
+import { tablesFor, readTable } from '../lib/portfolioQueries';
 
 const PortfolioDataContext = createContext(null);
 
@@ -120,7 +119,8 @@ const DEFAULT_MERGED_SITE_CONTENT = {
   en_locale: BILINGUAL_SITE_DEFAULTS.en,
 };
 
-export function PortfolioDataProvider({ children }) {
+export function PortfolioDataProvider({ children, scope = 'public', client: supabase = publicDatabase }) {
+  const tables = tablesFor(scope);
   // Default Language: English ('en')
   const [language, setLanguageState] = useState(() => {
     try {
@@ -188,15 +188,16 @@ export function PortfolioDataProvider({ children }) {
     loadObjectFromStorage(STORAGE_KEYS.siteContent, DEFAULT_MERGED_SITE_CONTENT)
   );
   const [projects, setProjects] = useState(() =>
-    loadFromStorage(STORAGE_KEYS.projects, INITIAL_PROJECTS)
+    scope === 'redirect' ? [] : loadFromStorage(STORAGE_KEYS.projects, INITIAL_PROJECTS)
   );
   const [experiences, setExperiences] = useState(() =>
-    loadFromStorage(STORAGE_KEYS.experiences, INITIAL_EXPERIENCES)
+    scope === 'redirect' ? [] : loadFromStorage(STORAGE_KEYS.experiences, INITIAL_EXPERIENCES)
   );
   const [skills, setSkills] = useState(() =>
-    loadFromStorage(STORAGE_KEYS.skills, INITIAL_SKILLS)
+    scope === 'redirect' ? [] : loadFromStorage(STORAGE_KEYS.skills, INITIAL_SKILLS)
   );
   const [messages, setMessages] = useState(() => {
+    if (scope !== 'admin') return [];
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.messages);
       return raw ? JSON.parse(raw) : INITIAL_MESSAGES;
@@ -205,6 +206,8 @@ export function PortfolioDataProvider({ children }) {
     }
   });
 
+  const latestFetch = useRef({});
+  const [settingsError, setSettingsError] = useState(false);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [dbMode, setDbMode] = useState(
     isSupabaseConfigured ? 'supabase' : 'fallback'
@@ -228,167 +231,119 @@ export function PortfolioDataProvider({ children }) {
     }
   }, []);
 
-  // Fetch GitHub public repository count for rtwone automatically on mount
   useEffect(() => {
-    syncGithubRepoCount('rtwone');
-  }, [syncGithubRepoCount]);
+    if (scope === 'admin') syncGithubRepoCount('rtwone');
+  }, [scope, syncGithubRepoCount]);
 
-  // Fetch all tables from Supabase on mount
-  const fetchAllData = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      setDbMode('fallback');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setSyncError(null);
-
+  const refreshTable = useCallback(async (table) => {
+    const token = Symbol();
+    latestFetch.current[table] = token;
     try {
-      const [settingsRes, projRes, expRes, skRes, msgRes] = await Promise.all([
-        supabase
-          .from('site_settings')
-          .select('*')
-          .eq('id', 'main')
-          .maybeSingle(),
-        supabase
-          .from('projects')
-          .select('*')
-          .order('created_at', { ascending: true }),
-        supabase
-          .from('experiences')
-          .select('*')
-          .order('order_index', { ascending: true }),
-        supabase
-          .from('skills')
-          .select('*')
-          .order('created_at', { ascending: true }),
-        supabase
-          .from('messages')
-          .select('*')
-          .order('created_at', { ascending: false }),
-      ]);
-
-      if (projRes.error || expRes.error || skRes.error) {
-        const firstErr =
-          projRes.error?.message ||
-          expRes.error?.message ||
-          skRes.error?.message;
-        setSyncError(firstErr);
-        setDbMode('fallback');
-      } else {
-        setDbMode('supabase');
-        if (settingsRes.data) {
-          const row = settingsRes.data;
-          const dbContent = row.content || {};
-          setSiteContent((prev) => {
-            const next = {
-              ...prev,
-              ...dbContent,
+      const { data, error } = await readTable(supabase, table);
+      if (latestFetch.current[table] !== token) return;
+      if (error) throw error;
+      if (table === 'site_settings') setSettingsError(false);
+      if (table === 'site_settings' && data) {
+        const row = data;
+        const dbContent = row.content || {};
+        setSiteContent((prev) => {
+          const next = {
+            ...prev,
+            ...dbContent,
+            seo: {
+              ...(prev.seo || {}),
+              ...(dbContent.seo || {}),
+              ...(row.meta_keywords ? { metaKeywords: row.meta_keywords } : {}),
+              ...(row.og_image_url !== undefined ? { ogImageUrl: row.og_image_url } : {}),
+              ...(row.canonical_url !== undefined ? { canonicalUrl: row.canonical_url } : {}),
+              ...(row.theme_color ? { themeColor: row.theme_color } : {}),
+            },
+            id_locale: {
+              ...(prev.id_locale || {}),
+              ...(dbContent.id_locale || {}),
               seo: {
-                ...(prev.seo || {}),
-                ...(dbContent.seo || {}),
-                ...(row.meta_keywords ? { metaKeywords: row.meta_keywords } : {}),
-                ...(row.og_image_url !== undefined ? { ogImageUrl: row.og_image_url } : {}),
-                ...(row.canonical_url !== undefined ? { canonicalUrl: row.canonical_url } : {}),
-                ...(row.theme_color ? { themeColor: row.theme_color } : {}),
+                ...(prev.id_locale?.seo || {}),
+                ...(dbContent.id_locale?.seo || {}),
+                ...(row.meta_title_id ? { metaTitle: row.meta_title_id } : {}),
+                ...(row.meta_description_id
+                  ? { metaDescription: row.meta_description_id }
+                  : {}),
               },
-              id_locale: {
-                ...(prev.id_locale || {}),
-                ...(dbContent.id_locale || {}),
-                seo: {
-                  ...(prev.id_locale?.seo || {}),
-                  ...(dbContent.id_locale?.seo || {}),
-                  ...(row.meta_title_id ? { metaTitle: row.meta_title_id } : {}),
-                  ...(row.meta_description_id
-                    ? { metaDescription: row.meta_description_id }
-                    : {}),
-                },
+            },
+            en_locale: {
+              ...(prev.en_locale || {}),
+              ...(dbContent.en_locale || {}),
+              seo: {
+                ...(prev.en_locale?.seo || {}),
+                ...(dbContent.en_locale?.seo || {}),
+                ...(row.meta_title_en ? { metaTitle: row.meta_title_en } : {}),
+                ...(row.meta_description_en
+                  ? { metaDescription: row.meta_description_en }
+                  : {}),
               },
-              en_locale: {
-                ...(prev.en_locale || {}),
-                ...(dbContent.en_locale || {}),
-                seo: {
-                  ...(prev.en_locale?.seo || {}),
-                  ...(dbContent.en_locale?.seo || {}),
-                  ...(row.meta_title_en ? { metaTitle: row.meta_title_en } : {}),
-                  ...(row.meta_description_en
-                    ? { metaDescription: row.meta_description_en }
-                    : {}),
-                },
-              },
-            };
-            saveToStorage(STORAGE_KEYS.siteContent, next);
-            return next;
-          });
-        }
-        if (Array.isArray(projRes.data)) {
-          setProjects(projRes.data);
-          saveToStorage(STORAGE_KEYS.projects, projRes.data);
-        }
-        if (Array.isArray(expRes.data)) {
-          setExperiences(expRes.data);
-          saveToStorage(STORAGE_KEYS.experiences, expRes.data);
-        }
-        if (Array.isArray(skRes.data)) {
-          setSkills(skRes.data);
-          saveToStorage(STORAGE_KEYS.skills, skRes.data);
-        }
-        if (Array.isArray(msgRes.data)) {
-          setMessages(msgRes.data);
-          saveToStorage(STORAGE_KEYS.messages, msgRes.data);
-        }
+            },
+          };
+          saveToStorage(STORAGE_KEYS.siteContent, next);
+          return next;
+        });
+      } else if (Array.isArray(data)) {
+        const setters = { projects: setProjects, experiences: setExperiences, skills: setSkills, messages: setMessages };
+        setters[table](data);
+        saveToStorage(STORAGE_KEYS[table], data);
       }
     } catch (err) {
+      if (latestFetch.current[table] !== token) return;
+      if (table === 'site_settings') setSettingsError(true);
       setSyncError(err?.message || 'Gagal terhubung ke Supabase');
-      setDbMode('fallback');
+      if (['projects', 'experiences', 'skills'].includes(table)) setDbMode('fallback');
     } finally {
-      setLoading(false);
+      if (table === 'site_settings' && latestFetch.current[table] === token) setLoading(false);
     }
-  }, []);
+  }, [supabase]);
+
+  const fetchAllData = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setSyncError(null);
+    setDbMode('supabase');
+    await Promise.all(tables.map(refreshTable));
+  }, [supabase, tables, refreshTable]);
 
   useEffect(() => {
-    fetchAllData();
-
-    if (!isSupabaseConfigured || !supabase) return undefined;
-
-    const channel = supabase
-      .channel('portfolio-realtime-sync')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'site_settings' },
-        () => fetchAllData()
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'projects' },
-        () => fetchAllData()
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'experiences' },
-        () => fetchAllData()
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'skills' },
-        () => fetchAllData()
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'messages' },
-        () => fetchAllData()
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    if (!supabase) return;
+    let stopped = false;
+    let realtime;
+    let channel;
+    const pending = new Map();
+    const schedule = (table) => {
+      clearTimeout(pending.get(table));
+      pending.set(table, setTimeout(() => refreshTable(table), 120));
     };
-  }, [fetchAllData]);
+    const start = async () => {
+      if (stopped) return;
+      fetchAllData();
+      if (scope === 'redirect') return;
+      realtime = scope === 'admin' ? supabase : await publicRealtime();
+      if (stopped) return;
+      channel = realtime.channel('portfolio-realtime-sync');
+      for (const table of tables) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => schedule(table));
+      }
+      channel.subscribe();
+    };
+    Promise.resolve().then(start).catch(err => setSyncError(err.message));
+    return () => {
+      stopped = true;
+      latestFetch.current = {};
+      pending.forEach(clearTimeout);
+      if (channel) realtime.removeChannel(channel);
+    };
+  }, [supabase, scope, tables, fetchAllData, refreshTable]);
 
   // Listen for cross-tab localStorage changes
   useEffect(() => {
     const handleStorage = (e) => {
+      if (scope === 'redirect' && e.key !== STORAGE_KEYS.siteContent) return;
       if (e.key === STORAGE_KEYS.siteContent && e.newValue) {
         setSiteContent(JSON.parse(e.newValue));
       } else if (e.key === STORAGE_KEYS.projects && e.newValue) {
@@ -397,13 +352,13 @@ export function PortfolioDataProvider({ children }) {
         setExperiences(JSON.parse(e.newValue));
       } else if (e.key === STORAGE_KEYS.skills && e.newValue) {
         setSkills(JSON.parse(e.newValue));
-      } else if (e.key === STORAGE_KEYS.messages && e.newValue) {
+      } else if (scope === 'admin' && e.key === STORAGE_KEYS.messages && e.newValue) {
         setMessages(JSON.parse(e.newValue));
       }
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  }, [scope]);
 
   // Helper to build a full localized siteContent object for a specific targetLang ('id' | 'en')
   const buildLocalizedSiteContent = useCallback(
@@ -540,7 +495,10 @@ export function PortfolioDataProvider({ children }) {
     const keywords = seo.metaKeywords || '';
     const ogImage = seo.ogImageUrl || '';
     const canonical = seo.canonicalUrl || '';
-    const themeColor = seo.themeColor || '#f7f5f0';
+    const customColor = seo.themeColor?.trim();
+    const themeColor = !customColor || ['#f7f5f0', '#f5f7fa'].includes(customColor.toLowerCase())
+      ? window.getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#f5f7fa'
+      : customColor;
 
     document.title = title;
 
@@ -578,14 +536,27 @@ export function PortfolioDataProvider({ children }) {
     );
     setMeta('meta[name="twitter:image"]', ['name', 'twitter:image'], ogImage);
 
+    const rawCanonical = (canonical || window.location.origin).replace(/\/+$/, '');
+    // Samakan domain non-www ke www agar tidak bentrok dengan redirect Vercel
+    const normalizedBase = rawCanonical.replace(
+      /^https?:\/\/irfanhariyanto\.my\.id$/i,
+      'https://www.irfanhariyanto.my.id'
+    );
+    const currentPath =
+      typeof window !== 'undefined' ? window.location.pathname || '/' : '/';
+    const resolvedCanonical =
+      currentPath === '/' ? `${normalizedBase}/` : `${normalizedBase}${currentPath}`;
+
+    setMeta('meta[property="og:url"]', ['property', 'og:url'], resolvedCanonical);
+
     let linkCanonical = document.head.querySelector('link[rel="canonical"]');
     if (!linkCanonical) {
       linkCanonical = document.createElement('link');
       linkCanonical.setAttribute('rel', 'canonical');
       document.head.appendChild(linkCanonical);
     }
-    linkCanonical.setAttribute('href', canonical || window.location.origin);
-  }, [activeSiteContent?.seo]);
+    linkCanonical.setAttribute('href', resolvedCanonical);
+  }, [activeSiteContent?.seo, theme]);
 
   // Compute localized projects for current language (supports custom dynamic translations, gallery_items, and custom project_order)
   const localizedProjects = useMemo(() => {
@@ -859,6 +830,7 @@ export function PortfolioDataProvider({ children }) {
         ...extractSections(options.oppositeDraft, siteContent[oppositeKey]),
       };
     } else if (options?.autoTranslate === true) {
+      const { autoTranslateSiteObject } = await import('../lib/translator');
       const translatedOpposite = await autoTranslateSiteObject(
         sourceSections,
         sourceLang,
@@ -904,7 +876,7 @@ export function PortfolioDataProvider({ children }) {
           BILINGUAL_SITE_DEFAULTS.id.seo.metaKeywords,
         og_image_url: nextContent.seo?.ogImageUrl ?? '',
         canonical_url: nextContent.seo?.canonicalUrl ?? '',
-        theme_color: nextContent.seo?.themeColor || '#f7f5f0',
+        theme_color: nextContent.seo?.themeColor || '#f5f7fa',
       };
 
       const { error } = await supabase.from('site_settings').upsert(
@@ -1420,38 +1392,7 @@ export function PortfolioDataProvider({ children }) {
   // ==========================================================================
   // 4. MESSAGES (CONTACT FORM INBOX) CRUD
   // ==========================================================================
-  const submitMessage = async (payload) => {
-    const newRecord = {
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      subject: payload.subject.trim(),
-      message: payload.message.trim(),
-      is_read: false,
-    };
-
-    if (isSupabaseConfigured && supabase && dbMode === 'supabase') {
-      const { data, error } = await supabase
-        .from('messages')
-        .insert([newRecord])
-        .select()
-        .single();
-      if (error) throw error;
-      setMessages((prev) => [data, ...prev]);
-      return data;
-    }
-
-    const fallbackMsg = {
-      ...newRecord,
-      id: `msg-${Date.now()}`,
-      created_at: new Date().toISOString(),
-    };
-    setMessages((prev) => {
-      const next = [fallbackMsg, ...prev];
-      saveToStorage(STORAGE_KEYS.messages, next);
-      return next;
-    });
-    return fallbackMsg;
-  };
+  const submitMessage = (payload) => saveInbox(supabase, payload);
 
   const toggleMessageRead = async (id, currentReadState) => {
     const nextReadState = !currentReadState;
@@ -1802,6 +1743,7 @@ export function PortfolioDataProvider({ children }) {
         skills,
         messages,
         loading,
+        settingsError,
         dbMode,
         syncError,
         isSupabaseConfigured,

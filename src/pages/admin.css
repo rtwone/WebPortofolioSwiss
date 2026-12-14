@@ -1,0 +1,101 @@
+.theme-admin {
+  font-family: var(--body);
+  accent-color: var(--spot);
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font: bold 1.15rem/1 var(--display);
+  letter-spacing: -.05em;
+}
+.admin-brand svg { flex: none; color: var(--signal); }
+.admin-login-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7%;
+  padding-block: clamp(2rem, 7vh, 6rem);
+}
+.admin-entry { max-width: 31rem; }
+.admin-entry h1 {
+  margin: 1.2rem 0;
+  font: bold clamp(3rem, 6vw, 5.5rem)/.96 var(--display);
+  letter-spacing: -.075em;
+  text-wrap: balance;
+}
+.admin-entry > p { font: 1rem/1.6 var(--body); text-wrap: pretty; }
+.admin-print { color: var(--ink); }
+.admin-auth-card, .admin-dialog {
+  color: var(--ink);
+  background-color: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+}
+.admin-auth-card {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 5%);
+}
+.admin-auth-card :is(button[type=submit], [aria-pressed=true]) {
+  background-color: var(--ink);
+  color: var(--paper);
+}
+.admin-auth-card button[type=submit]:hover:not(:disabled) { background-color: var(--spot); }
+.admin-auth-card button:disabled { opacity: .7; cursor: wait; }
+.admin-methods { border-radius: 2rem; border-color: var(--rule); }
+.admin-methods { background-color: var(--paper); }
+.admin-dialog {
+  min-width: 0;
+  box-shadow: 0 24px 72px rgb(0 0 0 / 22%);
+}
+.admin-dialog .grid > * { min-width: 0; }
+html:has(.admin-dialog), body:has(.admin-dialog) { overflow: hidden; }
+.admin-switch { align-self: center; }
+.theme-admin header :is(button,a),
+.theme-admin .admin-methods button,
+.theme-admin button[type=submit] {
+  border-radius: 2rem;
+  min-height: 2.5rem;
+}
+.theme-admin .admin-switch button { min-height: 2.15rem; }
+.theme-admin .admin-methods button {
+  font: 600 .875rem/1.2 var(--body);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.theme-admin [aria-pressed=false]:hover { color: var(--spot); }
+.theme-admin :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color]),select,textarea) {
+  color: var(--ink);
+  border-color: var(--rule);
+  font: 500 .94rem/1.5 var(--body);
+}
+.theme-admin :is(input,textarea)::placeholder { color: var(--soft); }
+.admin-entry input { min-height: 3.25rem; background: var(--paper); }
+.admin-layout :is(aside > div,.admin-workspace > form,.admin-workspace > div.border) {
+  border-radius: .85rem;
+}
+.admin-layout nav button { min-height: 2.75rem; padding-block: .75rem; }
+.admin-layout nav button:hover:not([aria-current]) { color: var(--spot); }
+.admin-layout nav [aria-current] svg { color: var(--paper); }
+.admin-language summary::marker { color: var(--spot); }
+.admin-workspace h2 { font-size: clamp(1.6rem, 2.4vw, 2.15rem); line-height: 1.1; }
+.admin-workspace :is(h2,h3,p,label) { overflow-wrap: anywhere; }
+.admin-workspace :is(input,textarea,select) { max-width: 100%; min-width: 0; }
+.theme-admin .fixed.inset-0 { overflow-y: auto; }
+.theme-admin .fixed.inset-0 > div { margin-block: auto; }
+@media (max-width: 1023px) {
+  .admin-login-layout { display: block; }
+  .admin-entry { margin-inline: auto; }
+  .admin-print { display: none; }
+  .admin-layout > aside { display: contents; }
+  .admin-layout > aside > div:not(:first-child) { order: 2; margin: 0; }
+  .admin-actions > :is(button,a) { min-width: 2.5rem; justify-content: center; }
+}
+@media (max-width: 639px) {
+  .admin-brand { font-size: 1rem; gap: .4rem; }
+  .admin-brand svg { width: 1.7rem; }
+  .admin-actions { width: 100%; }
+  .admin-switch { margin-right: auto; }
+  .theme-admin .admin-methods button { font-size: .8rem; }
+  .admin-entry h1 { font-size: clamp(2.6rem, 12vw, 3.5rem); }
+}

@@ -11,7 +11,7 @@
  * ============================================================================
  */
 
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured } from './adminClient';
 
 export const SUPABASE_PROJECT_BUCKET = 'project-images';
 

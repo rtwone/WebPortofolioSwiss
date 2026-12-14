@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Briefcase, GraduationCap, Layers, Cpu, Sparkles, ChevronDown } from 'lucide-react';
 import { usePortfolioData } from '../context/PortfolioDataContext';
-import RevealWords from './RevealWords';
 
 const CORE_COMPETENCIES = [
   {
@@ -206,59 +204,43 @@ export default function Experience() {
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="py-20 sm:py-24 lg:py-28 border-b border-[#d8d2c7] bg-[#f7f5f0] swiss-grid-bg"
+      className="py-20 sm:py-24 lg:py-28 border-b border-[#d8d2c7] bg-[#f7f5f0]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
+        <div
           className="pb-8 sm:pb-12 border-b border-[#d8d2c7]"
         >
-          <div className="flex items-center gap-3 mb-3">
-            <span className="font-mono font-bold text-xs sm:text-sm uppercase tracking-widest text-[#8c7355]">
-              {t.experience.sectionLabel}
-            </span>
-            <span className="h-[1px] w-12 bg-[#8c7355]" aria-hidden="true" />
-          </div>
+          <div className="section-name">{t.experience.sectionLabel}</div>
 
           <h2
             id="experience-heading"
             className="font-display font-bold text-2xl sm:text-3xl md:text-5xl text-[#181818] tracking-tight leading-tight md:leading-[1.12]"
           >
-            <RevealWords text={expSection.headingMain || 'Career Journey &'} />{' '}
+            {expSection.headingMain || 'Career Journey &'}{' '}
             <span className="font-calligraphic font-bold italic text-[#8c7355] text-3xl sm:text-4xl md:text-6xl">
-              <RevealWords
-                text={expSection.headingAccent || 'Academic Background'}
-                delay={0.16}
-              />
+              {expSection.headingAccent || 'Academic Background'}
             </span>
           </h2>
-        </motion.div>
+        </div>
 
         {/* 2-Column Side-by-Side Swiss Timeline Grid */}
         <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column (6 Cols): Work & Organization Experience */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
+          <div
             className="lg:col-span-6 min-w-0"
           >
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#181818] text-[#fcfbf9] border-t-4 border-t-[#2563eb] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Briefcase
-                  className="w-4 h-4 text-[#2563eb] shrink-0"
+                  className="w-4 h-4 text-[color:var(--blue-on-dark)] shrink-0"
                   aria-hidden="true"
                 />
                 <span className="font-mono font-bold text-xs sm:text-sm uppercase tracking-wider truncate">
                   {t.experience.workHeader}
                 </span>
               </div>
-              <span className="font-mono font-bold text-xs text-[#2563eb] bg-[#2563eb]/20 px-2 py-0.5 rounded shrink-0">
+              <span className="font-mono font-bold text-xs text-[color:var(--blue-on-dark)] bg-[#2563eb]/20 px-2 py-0.5 rounded shrink-0">
                 {String(workExperiences.length).padStart(2, '0')}{' '}
                 {t.experience.recordsSuffix}
               </span>
@@ -293,14 +275,18 @@ export default function Experience() {
                         <span className="px-2.5 py-1 bg-[#f7f5f0] border border-[#d8d2c7] font-mono font-bold text-xs tracking-wider text-[#181818]">
                           {displayPeriod}
                         </span>
-                        <span
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
                           className={`p-1 rounded border border-[#d8d2c7] bg-[#fcfbf9] text-[#8c7355] transition-transform duration-200 ${
                             isExpanded ? 'rotate-180 bg-[#181818] text-[#fcfbf9] border-[#181818]' : 'group-hover/card:border-[#8c7355]'
                           }`}
-                          aria-label={isExpanded ? 'Tutup rincian' : 'Buka rincian'}
+                          aria-label={language === 'id'
+                            ? (isExpanded ? 'Tutup rincian' : 'Buka rincian')
+                            : (isExpanded ? 'Hide details' : 'Show details')}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
-                        </span>
+                        </button>
                       </div>
                     </div>
 
@@ -347,13 +333,8 @@ export default function Experience() {
                                 </div>
 
                                 {/* Deskripsi Sub-Experiences: Terbuka saat card diklik */}
-                                <AnimatePresence initial={false}>
                                   {isExpanded && subBullets.length > 0 && (
-                                    <motion.div
-                                      initial={{ opacity: 0, height: 0 }}
-                                      animate={{ opacity: 1, height: 'auto' }}
-                                      exit={{ opacity: 0, height: 0 }}
-                                      transition={{ duration: 0.28, ease: 'easeInOut' }}
+                                    <div
                                       className="overflow-hidden"
                                     >
                                       <div className="mt-2 space-y-1.5 pt-1">
@@ -366,9 +347,9 @@ export default function Experience() {
                                           </p>
                                         ))}
                                       </div>
-                                    </motion.div>
+                                    </div>
                                   )}
-                                </AnimatePresence>
+
                               </div>
                             );
                           })}
@@ -386,13 +367,8 @@ export default function Experience() {
                         </div>
 
                         {/* Deskripsi Single Experience: Terbuka saat card diklik */}
-                        <AnimatePresence initial={false}>
                           {isExpanded && bullets.length > 0 && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.28, ease: 'easeInOut' }}
+                            <div
                               className="overflow-hidden"
                             >
                               <div className="mt-2.5 sm:mt-3 space-y-2 pt-1 border-t border-[#d8d2c7]/60">
@@ -405,37 +381,33 @@ export default function Experience() {
                                   </p>
                                 ))}
                               </div>
-                            </motion.div>
+                            </div>
                           )}
-                        </AnimatePresence>
+
                       </>
                     )}
                   </article>
                 );
               })}
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column (6 Cols): Education & Certifications */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
+          <div
             className="lg:col-span-6 space-y-6 min-w-0"
           >
             <div>
               <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#181818] text-[#fcfbf9] border-t-4 border-t-[#dc2626] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <GraduationCap
-                    className="w-4 h-4 text-[#dc2626] shrink-0"
+                    className="w-4 h-4 text-[color:var(--red-on-dark)] shrink-0"
                     aria-hidden="true"
                   />
                   <span className="font-mono font-bold text-xs sm:text-sm uppercase tracking-wider truncate">
                     {t.experience.eduHeader}
                   </span>
                 </div>
-                <span className="font-mono font-bold text-xs text-[#dc2626] bg-[#dc2626]/20 px-2 py-0.5 rounded shrink-0">
+                <span className="font-mono font-bold text-xs text-[color:var(--red-on-dark)] bg-[#dc2626]/20 px-2 py-0.5 rounded shrink-0">
                   {t.experience.higherEd}
                 </span>
               </div>
@@ -473,7 +445,9 @@ export default function Experience() {
                             className={`p-1 rounded border border-[#d8d2c7] bg-[#fcfbf9] text-[#8c7355] transition-transform duration-200 ${
                               isExpanded ? 'rotate-180 bg-[#181818] text-[#fcfbf9] border-[#181818]' : 'group-hover/card:border-[#8c7355]'
                             }`}
-                            aria-label={isExpanded ? 'Tutup rincian' : 'Buka rincian'}
+                            aria-label={language === 'id'
+                            ? (isExpanded ? 'Tutup rincian' : 'Buka rincian')
+                            : (isExpanded ? 'Hide details' : 'Show details')}
                           >
                             <ChevronDown className="w-3.5 h-3.5" />
                           </span>
@@ -519,13 +493,8 @@ export default function Experience() {
                                   </div>
 
                                   {/* Deskripsi Sub-Experiences: Terbuka saat card diklik */}
-                                  <AnimatePresence initial={false}>
                                     {isExpanded && subBullets.length > 0 && (
-                                      <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: 'auto' }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        transition={{ duration: 0.28, ease: 'easeInOut' }}
+                                      <div
                                         className="overflow-hidden"
                                       >
                                         <div className="mt-2 space-y-1.5 pt-1">
@@ -538,9 +507,9 @@ export default function Experience() {
                                             </p>
                                           ))}
                                         </div>
-                                      </motion.div>
+                                      </div>
                                     )}
-                                  </AnimatePresence>
+
                                 </div>
                               );
                             })}
@@ -558,13 +527,8 @@ export default function Experience() {
                           </div>
 
                           {/* Deskripsi Single Education: Terbuka saat card diklik */}
-                          <AnimatePresence initial={false}>
                             {isExpanded && bullets.length > 0 && (
-                              <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                transition={{ duration: 0.28, ease: 'easeInOut' }}
+                              <div
                                 className="overflow-hidden"
                               >
                                 <div className="mt-2.5 sm:mt-3 space-y-2 pt-1 border-t border-[#d8d2c7]/60">
@@ -577,9 +541,9 @@ export default function Experience() {
                                     </p>
                                   ))}
                                 </div>
-                              </motion.div>
+                              </div>
                             )}
-                          </AnimatePresence>
+
                         </>
                       )}
                     </div>
@@ -592,14 +556,14 @@ export default function Experience() {
             <div className="border border-[#d8d2c7] border-t-4 border-t-[#059669] bg-[#fcfbf9] p-4 sm:p-8">
               <div className="pb-4 mb-4 sm:mb-5 border-b border-[#d8d2c7] flex items-center justify-between">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#059669] uppercase tracking-wider block">
+                  <span className="font-mono font-bold text-xs text-[color:var(--green-ink)] uppercase tracking-wider block">
                     {t.experience.coreCompLabel}
                   </span>
                   <h4 className="font-display font-bold text-lg sm:text-xl text-[#181818] mt-1 leading-snug">
                     {t.experience.coreCompTitle}
                   </h4>
                 </div>
-                <span className="font-mono font-bold text-xs text-[#059669] bg-[#059669]/10 px-2 py-0.5 rounded">
+                <span className="font-mono font-bold text-xs text-[color:var(--green-ink)] bg-[#059669]/10 px-2 py-0.5 rounded">
                   {t.experience.pillarsCount}
                 </span>
               </div>
@@ -609,19 +573,14 @@ export default function Experience() {
                   const IconComponent =
                     comp.icon || PILLAR_ICONS[idx % PILLAR_ICONS.length];
                   const compThemes = [
-                    { border: 'border-l-4 border-l-[#2563eb]', tag: 'text-[#2563eb]', iconBg: 'bg-[#2563eb]/10 text-[#2563eb]' },
-                    { border: 'border-l-4 border-l-[#059669]', tag: 'text-[#059669]', iconBg: 'bg-[#059669]/10 text-[#059669]' },
-                    { border: 'border-l-4 border-l-[#7c3aed]', tag: 'text-[#7c3aed]', iconBg: 'bg-[#7c3aed]/10 text-[#7c3aed]' },
+                    { border: 'border-l-4 border-l-[#2563eb]', tag: 'text-[color:var(--blue-ink)]', iconBg: 'bg-[#2563eb]/10 text-[color:var(--blue-ink)]' },
+                    { border: 'border-l-4 border-l-[#059669]', tag: 'text-[color:var(--green-ink)]', iconBg: 'bg-[#059669]/10 text-[color:var(--green-ink)]' },
+                    { border: 'border-l-4 border-l-[#7c3aed]', tag: 'text-[color:var(--violet-ink)]', iconBg: 'bg-[#7c3aed]/10 text-[color:var(--violet-ink)]' },
                   ];
                   const cTheme = compThemes[idx % compThemes.length];
                   return (
-                    <motion.div
+                    <div
                       key={comp.code || idx}
-                      initial={{ opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                      whileHover={{ x: 4, transition: { duration: 0.18, ease: 'easeOut' } }}
                       className={`p-3.5 sm:p-4 bg-[#f7f5f0] border border-[#d8d2c7] ${cTheme.border} hover:border-[#181818] hover:shadow-sm transition-shadow`}
                     >
                       <div className="flex items-center justify-between mb-1.5">
@@ -641,12 +600,12 @@ export default function Experience() {
                       <p className="mt-1 font-sans font-medium text-xs sm:text-sm text-[#3a3835] leading-relaxed">
                         {comp.detail}
                       </p>
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

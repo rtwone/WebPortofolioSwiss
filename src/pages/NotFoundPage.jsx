@@ -12,7 +12,7 @@ export default function NotFoundPage() {
   return (
     <div className="theme-portfolio min-h-screen flex flex-col bg-[#f7f5f0] text-[#181818] selection:bg-[#181818] selection:text-[#fcfbf9] transition-colors duration-200">
 
-      <main className="flex-1 flex items-center swiss-grid-bg border-b border-[#d8d2c7] py-16 sm:py-24">
+      <main className="flex-1 flex items-center border-b border-[#d8d2c7] py-16 sm:py-24">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 w-full">
           <div className="border-2 border-[#181818] bg-[#fcfbf9]">
             {/* Top Technical Metadata Strip */}

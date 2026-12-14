@@ -1,5 +1,6 @@
+import LanguageSwitch from './LanguageSwitch';
+import { brandMark } from './PortfolioArt';
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 
@@ -41,54 +42,32 @@ export default function Navbar() {
       }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    let frame;
+    const queueScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        handleScroll();
+      });
+    };
+    window.addEventListener('scroll', queueScroll, { passive: true });
     handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', queueScroll);
+    };
   }, [navItems]);
 
   const handleNavClick = (e, href, id) => {
     e.preventDefault();
-    const wasMenuOpen = mobileMenuOpen;
     setMobileMenuOpen(false);
     setActiveSection(id);
-
-    // Android Chrome membatalkan smooth scroll jika layout berubah saat animasi
-    // (menu mobile menutup). Tunggu menu menutup, lalu scroll dengan window.scrollTo
-    // (lebih andal daripada scrollIntoView) dengan offset tinggi header.
-    const doScroll = () => {
-      const target = document.querySelector(href);
-      if (!target) return;
-      const headerOffset = 80;
-      const top = target.getBoundingClientRect().top + window.pageYOffset - headerOffset;
-      const finalTop = Math.max(0, Math.round(top));
-      if (window.__lenis) {
-        window.__lenis.scrollTo(finalTop);
-      } else {
-        try {
-          window.scrollTo({ top: finalTop, behavior: 'smooth' });
-        } catch {
-          window.scrollTo(0, finalTop);
-        }
-      }
-      // Fallback: jika scroll belum bergerak (dibatalkan browser), lompat langsung.
-      const startY = window.pageYOffset;
-      window.setTimeout(() => {
-        if (Math.abs(window.pageYOffset - startY) < 2 && Math.abs(window.pageYOffset - finalTop) > 4) {
-          window.scrollTo(0, finalTop);
-        }
-      }, 700);
-    };
-
-    if (wasMenuOpen) {
-      window.setTimeout(doScroll, 320);
-    } else {
-      doScroll();
-    }
+    document.querySelector(href)?.scrollIntoView();
   };
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-[#f7f5f0]/90 backdrop-blur-md border-b border-[#d8d2c7]">
+      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-ui-rule">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Left: Brand Identity */}
@@ -96,9 +75,10 @@ export default function Navbar() {
             <a
               href="#home"
               onClick={(e) => handleNavClick(e, '#home', 'home')}
-              className="font-display font-bold text-sm sm:text-lg md:text-xl tracking-tight text-[#181818] hover:text-[#8c7355] transition-colors cursor-pointer truncate"
+              className="brand-lockup font-display font-bold text-sm sm:text-lg md:text-xl tracking-tight text-ui-ink hover:text-ui-spot transition-colors cursor-pointer truncate"
             >
-              {navConfig.brandName || 'IRFAN HARIYANTO'}
+              {brandMark}
+              <span>{navConfig.brandName || 'IRFAN HARIYANTO'}</span>
             </a>
           </div>
 
@@ -113,20 +93,21 @@ export default function Navbar() {
                 return (
                   <li key={item.id}>
                     <a
+                      aria-current={isActive ? 'location' : undefined}
                       href={item.href}
                       onClick={(e) => handleNavClick(e, item.href, item.id)}
                       className={`group relative py-1.5 text-sm font-sans font-semibold tracking-tight transition-colors cursor-pointer ${
                         isActive
-                          ? 'text-[#181818]'
-                          : 'text-[#3a3835] hover:text-[#181818]'
+                          ? 'text-ui-ink'
+                          : 'text-ui-soft hover:text-ui-ink'
                       }`}
                     >
-                      <span className="font-mono font-bold text-[11px] text-[#8c7355] mr-1">
+                      <span className="font-mono font-bold text-[11px] text-ui-spot mr-1">
                         {item.index}
                       </span>
                       {item.label}
                       <span
-                        className={`absolute left-0 bottom-0 h-[2px] w-full bg-[#181818] origin-left transition-transform duration-300 ease-out ${
+                        className={`absolute left-0 bottom-0 h-[2px] w-full bg-ui-ink origin-left transition-transform duration-300 ease-out ${
                           isActive
                             ? 'scale-x-100'
                             : 'scale-x-0 group-hover:scale-x-100'
@@ -138,39 +119,10 @@ export default function Navbar() {
               })}
             </ul>
 
-            <div className="h-5 w-[1px] bg-[#d8d2c7]" aria-hidden="true" />
+            <div className="h-5 w-[1px] bg-ui-rule" aria-hidden="true" />
 
             {/* Bilingual Toggle: ID | EN */}
-            <div
-              role="group"
-              aria-label="Language Switcher"
-              className="inline-flex items-stretch h-9 border border-[#181818] bg-[#fcfbf9]"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('id')}
-                aria-pressed={language === 'id'}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
-                  language === 'id'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#181818] hover:bg-[#f7f5f0]'
-                }`}
-              >
-                ID
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                aria-pressed={language === 'en'}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#181818] hover:bg-[#f7f5f0]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
+            <LanguageSwitch language={language} onChange={setLanguage} />
 
             {/* Light / Dark Mode Switcher */}
             <button
@@ -186,46 +138,19 @@ export default function Navbar() {
                   ? 'Switch to Light Mode'
                   : 'Switch to Dark Mode'
               }
-              className="inline-flex items-center justify-center w-9 h-9 border border-[#181818] bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 border border-ui-rule bg-ui-sheet text-ui-ink hover:border-ui-spot transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Sun className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               )}
             </button>
           </nav>
 
           {/* Right (Mobile): Language Switcher + Theme Switcher + Hamburger */}
           <div className="flex items-center gap-1.5 sm:gap-2 lg:hidden shrink-0">
-            <div
-              role="group"
-              aria-label="Language Switcher"
-              className="inline-flex items-stretch h-10 border border-[#181818] bg-[#fcfbf9]"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('id')}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase cursor-pointer ${
-                  language === 'id'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#181818]'
-                }`}
-              >
-                ID
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#181818]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
+            <LanguageSwitch language={language} onChange={setLanguage} className="h-10" />
 
             {/* Mobile Light / Dark Mode Switcher */}
             <button
@@ -236,12 +161,12 @@ export default function Navbar() {
                   ? 'Switch to Light Mode'
                   : 'Switch to Dark Mode'
               }
-              className="inline-flex items-center justify-center w-10 h-10 border border-[#181818] bg-[#fcfbf9] text-[#181818] cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 border border-ui-rule bg-ui-sheet text-ui-ink cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Sun className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               )}
             </button>
 
@@ -253,7 +178,7 @@ export default function Navbar() {
               aria-label={
                 mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
               }
-              className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 border border-[#181818] bg-[#fcfbf9] text-[#181818] hover:bg-[#181818] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 border border-ui-rule bg-ui-sheet text-ui-ink hover:border-ui-spot transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <X className="w-5 h-5" aria-hidden="true" />
@@ -265,28 +190,23 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer Navigation with AnimatePresence */}
-      <AnimatePresence>
+      {/* Mobile Drawer Navigation */}
         {mobileMenuOpen && (
-          <motion.div
+          <div
             id="mobile-swiss-drawer"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.28, ease: 'easeOut' }}
-            className="lg:hidden overflow-hidden bg-[#fcfbf9] border-b border-[#181818]"
+            className="lg:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto bg-ui-sheet border-b border-ui-rule"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-              <div className="mb-4 pb-3 border-b border-[#d8d2c7] flex items-center justify-between">
-                <span className="font-mono font-bold text-xs text-[#5c5852] uppercase tracking-wider">
+              <div className="mb-4 pb-3 border-b border-ui-rule flex items-center justify-between">
+                <span className="font-mono font-bold text-xs text-ui-soft uppercase tracking-wider">
                   {t.nav.indexNavigation}
                 </span>
-                <span className="font-mono font-bold text-xs text-[#181818] px-2 py-0.5 bg-[#f7f5f0] border border-[#d8d2c7]">
+                <span className="font-mono font-bold text-xs text-ui-ink px-2 py-0.5 bg-ui-paper border border-ui-rule">
                   {heroConfig.editionBadge || 'EDITION // 2025'}
                 </span>
               </div>
 
-              <ul className="divide-y divide-[#d8d2c7] border-b border-[#d8d2c7]">
+              <ul className="divide-y divide-ui-rule border-b border-ui-rule">
                 {navItems.map((item) => {
                   const isActive = activeSection === item.id;
                   return (
@@ -296,18 +216,18 @@ export default function Navbar() {
                         onClick={(e) => handleNavClick(e, item.href, item.id)}
                         className={`flex items-center justify-between py-3 sm:py-3.5 font-sans font-bold text-sm sm:text-base transition-colors cursor-pointer ${
                           isActive
-                            ? 'text-[#8c7355]'
-                            : 'text-[#181818] hover:text-[#8c7355]'
+                            ? 'text-ui-spot'
+                            : 'text-ui-ink hover:text-ui-spot'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="font-mono font-bold text-xs text-[#8c7355]">
+                          <span className="font-mono font-bold text-xs text-ui-spot">
                             {item.index} /
                           </span>
                           <span>{item.label}</span>
                         </div>
                         <ArrowUpRight
-                          className="w-4 h-4 text-[#5c5852]"
+                          className="w-4 h-4 text-ui-soft"
                           aria-hidden="true"
                         />
                       </a>
@@ -315,25 +235,10 @@ export default function Navbar() {
                   );
                 })}
               </ul>
-
-              <div className="mt-5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full ${
-                      heroConfig.available !== false
-                        ? 'bg-[#16a34a] animate-pulse'
-                        : 'bg-[#8c7355]'
-                    }`}
-                  />
-                  <span className="font-mono font-bold text-xs text-[#3a3835]">
-                    {heroConfig.statusText}
-                  </span>
-                </div>
-              </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
       </header>
       {/* Spacer matching fixed navbar height (h-20) so content starts cleanly below */}
       <div className="h-20 shrink-0" aria-hidden="true" />

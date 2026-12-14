@@ -47,7 +47,7 @@ export default class ErrorBoundary extends React.Component {
     const { error, detailsOpen } = this.state;
 
     return (
-      <div className="theme-portfolio min-h-screen flex items-center justify-center bg-[#f7f5f0] text-[#181818] swiss-grid-bg p-4 sm:p-8">
+      <div className="theme-portfolio min-h-screen flex items-center justify-center bg-[#f7f5f0] text-[#181818] p-4 sm:p-8">
         <div className="w-full max-w-2xl border-2 border-[#181818] bg-[#fcfbf9] shadow-2xl">
           {/* Top Warning Header */}
           <div className="px-5 sm:px-8 py-4 border-b border-[#d8d2c7] bg-[#f7f5f0] flex flex-wrap items-center justify-between gap-2">

@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { Palette, Terminal, Sparkles } from 'lucide-react';
 import { usePortfolioData } from '../context/PortfolioDataContext';
-import RevealWords from './RevealWords';
 
 const CATEGORY_METADATA = {
   'Creative & Visual Arts': {
@@ -11,11 +9,10 @@ const CATEGORY_METADATA = {
     description:
       'Perangkat lunak industri kreatif untuk identitas visual, grafis editorial, ilustrasi vektor, dan multimedia.',
     icon: Palette,
-    accent: '#dc2626',
+    pillTone: 'var(--red-ink)',
     borderTop: 'border-t-4 border-t-[#dc2626]',
-    codeColor: 'text-[#dc2626]',
-    iconBox: 'border-[#dc2626] bg-[#dc2626]/10 text-[#dc2626]',
-    pillHover: 'hover:bg-[#dc2626] hover:text-white hover:border-[#dc2626]',
+    codeColor: 'text-[color:var(--red-ink)]',
+    iconBox: 'border-[#dc2626] bg-[#dc2626]/10 text-[color:var(--red-ink)]',
   },
   'Engineering & Computing': {
     index: '02',
@@ -23,11 +20,10 @@ const CATEGORY_METADATA = {
     description:
       'Bahasa pemrograman, runtime server, dan pengelolaan basis data untuk fondasi logika komputasi.',
     icon: Terminal,
-    accent: '#2563eb',
+    pillTone: 'var(--blue-ink)',
     borderTop: 'border-t-4 border-t-[#2563eb]',
-    codeColor: 'text-[#2563eb]',
-    iconBox: 'border-[#2563eb] bg-[#2563eb]/10 text-[#2563eb]',
-    pillHover: 'hover:bg-[#2563eb] hover:text-white hover:border-[#2563eb]',
+    codeColor: 'text-[color:var(--blue-ink)]',
+    iconBox: 'border-[#2563eb] bg-[#2563eb]/10 text-[color:var(--blue-ink)]',
   },
   'Ecosystem & Productivity': {
     index: '03',
@@ -35,11 +31,10 @@ const CATEGORY_METADATA = {
     description:
       'Alat kontrol versi, kolaborasi repositori, code editor, dan akselerasi kecerdasan buatan (AI).',
     icon: Sparkles,
-    accent: '#059669',
+    pillTone: 'var(--green-ink)',
     borderTop: 'border-t-4 border-t-[#059669]',
-    codeColor: 'text-[#059669]',
-    iconBox: 'border-[#059669] bg-[#059669]/10 text-[#059669]',
-    pillHover: 'hover:bg-[#059669] hover:text-white hover:border-[#059669]',
+    codeColor: 'text-[color:var(--green-ink)]',
+    iconBox: 'border-[#059669] bg-[#059669]/10 text-[color:var(--green-ink)]',
   },
 };
 
@@ -99,35 +94,23 @@ export default function Skills() {
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="py-20 sm:py-24 lg:py-28 border-b border-[#d8d2c7] bg-[#f7f5f0] swiss-grid-bg"
+      className="py-20 sm:py-24 lg:py-28 border-b border-[#d8d2c7] bg-[#f7f5f0]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
+        <div
           className="pb-8 sm:pb-12 border-b border-[#d8d2c7]"
         >
-          <div className="flex items-center gap-3 mb-3">
-            <span className="font-mono font-bold text-xs sm:text-sm uppercase tracking-widest text-[#8c7355]">
-              {t.skills.sectionLabel}
-            </span>
-            <span className="h-[1px] w-12 bg-[#8c7355]" aria-hidden="true" />
-          </div>
+          <div className="section-name">{t.skills.sectionLabel}</div>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h2
               id="skills-heading"
               className="font-display font-bold text-2xl sm:text-3xl md:text-5xl text-[#181818] tracking-tight leading-tight md:leading-[1.12]"
             >
-              <RevealWords text={skillsSection.headingMain || 'Technical Arsenal &'} />{' '}
+              {skillsSection.headingMain || 'Technical Arsenal &'}{' '}
               <span className="font-calligraphic font-bold italic text-[#8c7355] text-3xl sm:text-4xl md:text-6xl">
-                <RevealWords
-                  text={skillsSection.headingAccent || 'Creative Tools'}
-                  delay={0.16}
-                />
+                {skillsSection.headingAccent || 'Creative Tools'}
               </span>
             </h2>
 
@@ -135,20 +118,16 @@ export default function Skills() {
               {skills.length} {t.skills.verifiedCountSuffix}
             </p>
           </div>
-        </motion.div>
+        </div>
 
         {/* 3-Column Category Cards (1 col mobile, 2 cols tablet, 3 cols desktop) */}
         <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {groupedCategories.map((category, idx) => {
             const IconComponent = category.icon;
             return (
-              <motion.article
+              <article
                 key={category.title}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5, delay: idx * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -5, transition: { duration: 0.22, ease: 'easeOut' } }}
+                style={{ '--pill-tone': category.pillTone }}
                 className={`border border-[#d8d2c7] ${category.borderTop || 'border-t-4 border-t-[#181818]'} bg-[#fcfbf9] hover:border-[#181818] hover:shadow-lg transition-shadow duration-200 flex flex-col justify-between min-w-0`}
               >
                 {/* Top Card Header & Description */}
@@ -186,7 +165,7 @@ export default function Skills() {
                         <span
                           key={skill.id || skill.name}
                           title={`Proficiency: ${skill.proficiency_level || 'Advanced'}`}
-                          className={`inline-flex items-center px-3 py-1.5 font-mono font-bold text-xs text-[#181818] bg-[#f7f5f0] border border-[#181818] ${category.pillHover || 'hover:bg-[#181818] hover:text-[#fcfbf9]'} transition-colors duration-150 cursor-default`}
+                          className="skill-pill inline-flex items-center px-3 py-1.5 font-mono font-bold text-xs border cursor-default"
                         >
                           {skill.name}
                         </span>
@@ -205,7 +184,7 @@ export default function Skills() {
                     {String(groupedCategories.length).padStart(2, '0')}
                   </span>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
         </div>

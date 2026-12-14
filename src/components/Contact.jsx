@@ -1,9 +1,8 @@
+import { deliver } from '../lib/delivery';
 import React, { useState, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Copy, Check, ArrowUpRight, Send } from 'lucide-react';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import { sendEmailViaResend } from '../lib/resend';
-import RevealWords from './RevealWords';
 const SUBMIT_COOLDOWN_KEY = 'portfolio_contact_last_submit';
 const SUBMIT_COOLDOWN_MS = 60_000;
 const MIN_FILL_TIME_MS = 2_500;
@@ -37,7 +36,7 @@ const PROJECT_TYPES = [
 ];
 
 export default function Contact() {
-  const { submitMessage, dbMode, siteContent, t, language } =
+  const { submitMessage, siteContent, t, language } =
     usePortfolioData();
   const contactConfig = siteContent?.contact || {};
   const emailAddress = contactConfig.email || 'halo@irfanhariyanto.my.id';
@@ -61,6 +60,7 @@ export default function Contact() {
     return t.contact.projectTypes || [];
   }, [contactConfig.projectTypes, t.contact.projectTypes]);
   const [copied, setCopied] = useState(false);
+  const lastSubmitRef = useRef(0);
   const mountedAtRef = useRef(Date.now());
 
   const [formData, setFormData] = useState({
@@ -114,24 +114,18 @@ export default function Contact() {
 
     const now = Date.now();
 
-    // 1. Honeypot & Time-trap (< 2.5s): silent success agar bot tidak mendeteksi filter
-    if (
-      formData.website_hp.trim() !== '' ||
-      now - mountedAtRef.current < MIN_FILL_TIME_MS
-    ) {
-      setSubmitSuccess(true);
-      setFormData({
-        fullName: '',
-        email: '',
-        subject: 'Web Development',
-        message: '',
-        website_hp: '',
-      });
+    if (formData.website_hp.trim() || now - mountedAtRef.current < MIN_FILL_TIME_MS) {
+      setSubmitError(language === 'id' ? 'Tunggu sebentar, lalu coba lagi.' : 'Please wait a moment and try again.');
       return;
     }
 
     // 2. Cooldown check (60s via localStorage)
-    const lastSubmit = Number(localStorage.getItem(SUBMIT_COOLDOWN_KEY) || 0);
+    let lastSubmit;
+    try {
+      lastSubmit = Number(localStorage.getItem(SUBMIT_COOLDOWN_KEY)) || lastSubmitRef.current;
+    } catch {
+      lastSubmit = lastSubmitRef.current;
+    }
     const remainingSec = Math.ceil(
       (SUBMIT_COOLDOWN_MS - (now - lastSubmit)) / 1000
     );
@@ -171,25 +165,21 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
-      // 1. Kirim email melalui Resend API (/api/send-email -> api.resend.com/emails)
-      // 2. Simpan salinan pesan ke Inbox Messages (Supabase) agar bisa dipantau di /admin
-      // Keduanya berjalan independen: pesan tetap tersimpan di inbox walau email gagal terkirim.
-      const [emailOutcome, inboxOutcome] = await Promise.allSettled([
-        sendEmailViaResend(payload),
-        submitMessage(payload),
-      ]);
-
-      if (
-        emailOutcome.status === 'rejected' &&
-        inboxOutcome.status === 'rejected'
-      ) {
-        throw emailOutcome.reason;
+      const { accepted, sent } = await deliver(payload, sendEmailViaResend, submitMessage);
+      if (!accepted) {
+        setSubmitError(language === 'id'
+          ? 'Pesan belum terkirim. Coba lagi atau kirim langsung ke ' + emailAddress
+          : 'Message not sent. Try again or email ' + emailAddress);
+        return;
       }
-
-      localStorage.setItem(SUBMIT_COOLDOWN_KEY, String(Date.now()));
+      try {
+        localStorage.setItem(SUBMIT_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        lastSubmitRef.current = Date.now();
+      }
       mountedAtRef.current = Date.now();
       setSubmitSuccess(true);
-      if (emailOutcome.status === 'rejected') {
+      if (!sent) {
         setResendStatusText(
           language === 'id'
             ? 'Pesan Anda sudah tercatat, tetapi email notifikasi belum terkirim. Saya tetap akan melihatnya.'
@@ -222,42 +212,26 @@ export default function Contact() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
+        <div
           className="pb-8 sm:pb-12 border-b border-[#d8d2c7]"
         >
-          <div className="flex items-center gap-3 mb-3">
-            <span className="font-mono font-bold text-xs sm:text-sm uppercase tracking-widest text-[#8c7355]">
-              {t.contact.sectionLabel}
-            </span>
-            <span className="h-[1px] w-12 bg-[#8c7355]" aria-hidden="true" />
-          </div>
+          <div className="section-name">{t.contact.sectionLabel}</div>
 
           <h2
             id="contact-heading"
             className="font-display font-bold text-2xl sm:text-3xl md:text-5xl text-[#181818] tracking-tight leading-tight md:leading-[1.12]"
           >
-            <RevealWords text={contactConfig.headingMain || "Let's Build Something"} />{' '}
+            {contactConfig.headingMain || "Let's Build Something"}{' '}
             <span className="font-calligraphic font-bold italic text-[#8c7355] text-3xl sm:text-4xl md:text-6xl">
-              <RevealWords
-                text={contactConfig.headingAccent || 'Meaningful Together'}
-                delay={0.18}
-              />
+              {contactConfig.headingAccent || 'Meaningful Together'}
             </span>
           </h2>
-        </motion.div>
+        </div>
 
         {/* 2-Column Layout */}
         <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column (5 Cols): Direct Contact & Social Directory */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
+          <div
             className="lg:col-span-5 space-y-6 min-w-0"
           >
             <div className="p-4 sm:p-8 border border-[#d8d2c7] bg-[#fcfbf9]">
@@ -272,11 +246,11 @@ export default function Contact() {
               {/* Interactive Copy Email Box */}
               <div className="mt-6 p-4 bg-[#f7f5f0] border border-[#d8d2c7] border-l-4 border-l-[#2563eb]">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-mono font-bold text-[11px] text-[#2563eb] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-[11px] text-[color:var(--blue-ink)] uppercase tracking-wider">
                     {t.contact.directEmailLabel}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[11px] text-[#16a34a]">
-                    <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[11px] text-[color:var(--green-ink)]">
+                    <Check size={14} aria-hidden="true" />
                     {t.contact.activeInbox}
                   </span>
                 </div>
@@ -290,7 +264,7 @@ export default function Contact() {
                   onClick={handleCopyEmail}
                   className={`mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 font-mono font-bold text-xs uppercase tracking-wider border transition-colors duration-200 cursor-pointer ${
                     copied
-                      ? 'bg-[#16a34a] text-[#fcfbf9] border-[#16a34a]'
+                      ? 'bg-[#147647] text-white border-[#16a34a]'
                       : 'bg-[#181818] text-[#fcfbf9] border-[#181818] hover:bg-[#2563eb] hover:border-[#2563eb]'
                   }`}
                 >
@@ -347,20 +321,16 @@ export default function Contact() {
                 </ul>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column (7 Cols): Interactive Contact Form */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
+          <div
             className="lg:col-span-7 min-w-0"
           >
             <div className="p-4 sm:p-8 lg:p-10 border border-[#d8d2c7] border-t-4 border-t-[#dc2626] bg-[#fcfbf9] shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 sm:mb-6 border-b border-[#d8d2c7]">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#dc2626] uppercase tracking-wider block">
+                  <span className="font-mono font-bold text-xs text-[color:var(--red-ink)] uppercase tracking-wider block">
                     {t.contact.formSubtitle}
                   </span>
                   <h3 className="font-display font-bold text-lg sm:text-xl md:text-2xl text-[#181818] mt-1 leading-snug">
@@ -399,7 +369,7 @@ export default function Contact() {
                       value={formData.fullName}
                       onChange={handleInputChange}
                       placeholder={t.contact.placeholderFullName}
-                      className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] placeholder:text-[#5c5852]/70 outline-none transition-colors"
+                      className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] outline-none transition-colors"
                     />
                   </div>
 
@@ -419,7 +389,7 @@ export default function Contact() {
                       value={formData.email}
                       onChange={handleInputChange}
                       placeholder={t.contact.placeholderEmail}
-                      className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] placeholder:text-[#5c5852]/70 outline-none transition-colors"
+                      className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] outline-none transition-colors"
                     />
                   </div>
                 </div>
@@ -463,7 +433,7 @@ export default function Contact() {
                     value={formData.message}
                     onChange={handleInputChange}
                     placeholder={t.contact.placeholderMessage}
-                    className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] placeholder:text-[#5c5852]/70 outline-none transition-colors resize-y"
+                    className="w-full px-4 py-3 bg-[#f7f5f0] border border-[#d8d2c7] focus:border-[#181818] focus:bg-[#fcfbf9] font-sans font-semibold text-base sm:text-sm text-[#181818] outline-none transition-colors resize-y"
                   />
                 </div>
 
@@ -484,60 +454,47 @@ export default function Contact() {
 
                 {/* Error Feedback */}
                 {submitError && (
-                  <div className="p-4 bg-[#f7f5f0] border-2 border-red-600 font-sans font-semibold text-sm text-red-700">
+                  <div role="alert" className="p-4 bg-[#f7f5f0] border-2 border-red-600 font-sans font-semibold text-sm text-[color:var(--red-ink)]">
                     {submitError}
                   </div>
                 )}
 
                 {/* Success Message Feedback */}
-                <AnimatePresence>
                   {submitSuccess && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
+                    <div
                       role="status"
                       aria-live="polite"
                       className="p-4 bg-[#f7f5f0] border-2 border-[#16a34a] flex items-start gap-3"
                     >
                       <Check
-                        className="w-5 h-5 text-[#16a34a] shrink-0 mt-0.5"
+                        className="w-5 h-5 text-[color:var(--green-ink)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <div>
-                        <div className="font-mono font-bold text-xs uppercase text-[#16a34a]">
-                          {t.contact.confirmHeader}
+                        <div className="font-mono font-bold text-xs uppercase text-[color:var(--green-ink)]">
+                          {resendStatusText ? (language === 'id' ? 'Pesan tersimpan' : 'Message saved') : t.contact.confirmHeader}
                         </div>
                         <p className="mt-0.5 font-sans font-semibold text-sm text-[#181818]">
-                          {t.contact.confirmBody}
+                          {resendStatusText || t.contact.confirmBody}
                         </p>
-                        {resendStatusText && (
-                          <p className="mt-1 font-mono font-semibold text-xs text-[#5c5852]">
-                            {resendStatusText}
-                          </p>
-                        )}
                       </div>
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
+
               </form>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 
       {/* Floating Toast Notification for Clipboard Copy */}
-      <AnimatePresence>
         {copied && (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
+          <div
             role="status"
             aria-live="polite"
             className="fixed bottom-6 right-6 z-50 px-5 py-3.5 bg-[#181818] text-[#fcfbf9] border border-[#8c7355] shadow-editorial flex items-center gap-3"
           >
-            <span className="w-6 h-6 bg-[#16a34a] text-[#fcfbf9] flex items-center justify-center">
+            <span className="w-6 h-6 bg-[#147647] text-white flex items-center justify-center">
               <Check className="w-4 h-4" aria-hidden="true" />
             </span>
             <div>
@@ -548,9 +505,9 @@ export default function Contact() {
                 {emailAddress}
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
     </section>
   );
 }

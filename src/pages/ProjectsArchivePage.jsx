@@ -1,27 +1,21 @@
+import ArchiveHeader from '../components/ArchiveHeader';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft,
   ArrowUpRight,
   Code2,
   Search,
   Layers,
   X,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import { ProjectPhotoFrame, CATEGORY_COLORS } from '../components/Projects';
 import Footer from '../components/Footer';
-import RevealWords from '../components/RevealWords';
 
 const BASE_CATEGORIES = ['All', 'Development', 'Visual Design', 'Other'];
 
 export default function ProjectsArchivePage() {
-  const { projects, siteContent, language, setLanguage, theme, toggleTheme, t } =
-    usePortfolioData();
-  const navConfig = siteContent?.navbar || {};
+  const { projects, t } = usePortfolioData();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,83 +46,7 @@ export default function ProjectsArchivePage() {
 
   return (
     <div className="theme-portfolio min-h-screen flex flex-col bg-[#f7f5f0] text-[#181818] selection:bg-[#181818] selection:text-[#fcfbf9] transition-colors duration-200">
-      {/* Fixed Swiss Archive Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-[#f7f5f0]/95 backdrop-blur-md border-b border-[#d8d2c7]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#fcfbf9] text-[#181818] border border-[#d8d2c7] hover:border-[#181818] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#8c7355]" />
-              <span>{t.projects.backToHome}</span>
-            </Link>
-
-            <span className="hidden md:inline-flex items-center px-2.5 py-1 text-xs font-mono font-bold text-[#181818] bg-[#fcfbf9] border border-[#d8d2c7]">
-              {navConfig.brandName || 'IRFAN HARIYANTO'} //{' '}
-              {t.projects.archiveBadge}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {/* Bilingual Language Switcher (ID | EN) */}
-            <div
-              role="group"
-              aria-label="Language switcher"
-              className="inline-flex items-stretch h-9 border border-[#d8d2c7] bg-[#fcfbf9]"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('id')}
-                aria-pressed={language === 'id'}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
-                  language === 'id'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#5c5852] hover:text-[#181818]'
-                }`}
-              >
-                ID
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                aria-pressed={language === 'en'}
-                className={`inline-flex items-center justify-center h-full px-2.5 font-mono font-bold text-xs uppercase border-l border-[#d8d2c7] transition-colors cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#181818] text-[#fcfbf9]'
-                    : 'text-[#5c5852] hover:text-[#181818]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
-
-            {/* Light / Dark Mode Switcher */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={
-                theme === 'dark'
-                  ? 'Switch to Light Mode'
-                  : 'Switch to Dark Mode'
-              }
-              title={
-                theme === 'dark'
-                  ? 'Switch to Light Mode'
-                  : 'Switch to Dark Mode'
-              }
-              className="inline-flex items-center justify-center w-9 h-9 border border-[#d8d2c7] bg-[#fcfbf9] text-[#181818] hover:border-[#181818] transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
-      <div className="h-20 shrink-0" aria-hidden="true" />
+      <ArchiveHeader label={t.projects.archiveBadge} />
 
       {/* Main Catalog Content */}
       <main className="flex-1 py-16 sm:py-20 lg:py-24">
@@ -145,13 +63,9 @@ export default function ProjectsArchivePage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-end">
               <div className="lg:col-span-8">
                 <h1 className="font-display font-bold text-2xl sm:text-4xl md:text-6xl text-[#181818] tracking-tight leading-tight md:leading-[1.08]">
-                  <RevealWords text={t.projects.archiveHeadingMain} immediate />{' '}
+                  {t.projects.archiveHeadingMain}{' '}
                   <span className="font-calligraphic font-bold italic text-[#8c7355] text-3xl sm:text-5xl md:text-7xl block sm:inline">
-                    <RevealWords
-                      text={t.projects.archiveHeadingAccent}
-                      immediate
-                      delay={0.16}
-                    />
+                    {t.projects.archiveHeadingAccent}
                   </span>
                 </h1>
               </div>
@@ -181,7 +95,7 @@ export default function ProjectsArchivePage() {
                       type="button"
                       onClick={() => setSelectedCategory(category)}
                       aria-pressed={isActive}
-                      className={`px-4 py-2.5 font-mono font-bold text-xs uppercase tracking-wider border transition-all duration-200 cursor-pointer ${
+                      className={`px-4 py-2.5 font-mono font-bold text-xs uppercase tracking-wider border transition-colors duration-200 cursor-pointer ${
                         isActive
                           ? catTheme.activeBtn
                           : 'bg-[#fcfbf9] text-[#181818] border-[#d8d2c7] hover:border-[#181818]'
@@ -204,7 +118,7 @@ export default function ProjectsArchivePage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.projects.searchPlaceholder}
-                  className="w-full pl-10 pr-9 py-2.5 bg-[#fcfbf9] border border-[#d8d2c7] focus:border-[#181818] font-sans font-semibold text-base sm:text-sm text-[#181818] placeholder:text-[#5c5852]/70 outline-none transition-colors"
+                  className="w-full pl-10 pr-9 py-2.5 bg-[#fcfbf9] border border-[#d8d2c7] focus:border-[#181818] font-sans font-semibold text-base sm:text-sm text-[#181818] outline-none transition-colors"
                 />
                 {searchQuery && (
                   <button
@@ -248,11 +162,9 @@ export default function ProjectsArchivePage() {
               </button>
             </div>
           ) : (
-            <motion.div
-              layout
+            <div
               className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8"
             >
-              <AnimatePresence mode="popLayout">
                 {filteredProjects.map((project, idx) => {
                   const indexLabel = String(idx + 1).padStart(2, '0');
                   const techList = Array.isArray(project.tech_stack)
@@ -265,19 +177,8 @@ export default function ProjectsArchivePage() {
                   const catTheme = CATEGORY_COLORS[project.category] || CATEGORY_COLORS.Other;
 
                   return (
-                    <motion.article
-                      layout
+                    <article
                       key={project.id}
-                      initial={{ opacity: 0, y: 24 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
-                      transition={{
-                        duration: 0.45,
-                        delay: (idx % 2) * 0.08,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      whileHover={{ y: -5, transition: { duration: 0.22, ease: 'easeOut' } }}
                       className={`border border-[#d8d2c7] ${catTheme.borderTop} bg-[#fcfbf9] hover:border-[#181818] hover:shadow-lg transition-shadow duration-200 flex flex-col justify-between min-w-0`}
                     >
                       <div>
@@ -369,11 +270,11 @@ export default function ProjectsArchivePage() {
                       )}
                     </div>
                   )}
-                    </motion.article>
+                    </article>
                   );
                 })}
-              </AnimatePresence>
-            </motion.div>
+
+            </div>
           )}
         </div>
       </main>

@@ -67,12 +67,10 @@
  * ============================================================================
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { PostgrestClient } from '@supabase/postgrest-js';
 
-const viteEnv = import.meta.env || {};
-
-const supabaseUrl = viteEnv.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = viteEnv.VITE_SUPABASE_ANON_KEY || '';
+export const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
@@ -81,12 +79,18 @@ export const isSupabaseConfigured = Boolean(
     !supabaseAnonKey.includes('your-supabase-anon-public-key')
 );
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
+export const publicDatabase = isSupabaseConfigured
+  ? new PostgrestClient(supabaseUrl + '/rest/v1', {
+      headers: { apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey },
+    })
   : null;
 
-export const ADMIN_SECRET_KEY =
-  viteEnv.VITE_ADMIN_ACCESS_KEY || 'irfan-admin-2025';
+export async function publicRealtime() {
+  const { RealtimeClient } = await import('@supabase/realtime-js');
+  return new RealtimeClient(supabaseUrl.replace(/^http/, 'ws') + '/realtime/v1', {
+    params: { apikey: supabaseAnonKey },
+  });
+}
 
 // ============================================================================
 // DEFAULT SITE CONTENT (NAVBAR, HERO, ABOUT, COMPETENCIES, CONTACT, FOOTER)
@@ -261,8 +265,8 @@ export const INITIAL_SITE_CONTENT = {
     metaKeywords:
       'Irfan Hariyanto, Desainer Grafis, Social Media Specialist, Universitas Wiraraja, AI Enthusiast, Sumenep, rtwone',
     ogImageUrl: '',
-    canonicalUrl: 'https://irfanhariyanto.my.id',
-    themeColor: '#f7f5f0',
+    canonicalUrl: 'https://www.irfanhariyanto.my.id',
+    themeColor: '#f5f7fa',
   },
 };
 

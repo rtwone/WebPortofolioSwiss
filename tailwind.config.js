@@ -7,6 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
+        ui: {
+          paper: 'var(--paper)',
+          sheet: 'var(--sheet)',
+          ink: 'var(--ink)',
+          soft: 'var(--soft)',
+          rule: 'var(--rule)',
+          spot: 'var(--spot)',
+          'red-ink': 'var(--red-ink)',
+          'green-ink': 'var(--green-ink)',
+          'amber-ink': 'var(--amber-ink)',
+          'blue-ink': 'var(--blue-ink)',
+        },
         canvas: '#f7f5f0',
         surface: '#fcfbf9',
         ink: '#181818',
@@ -25,7 +37,7 @@ export default {
       fontFamily: {
         display: ['"Playfair Display"', 'Georgia', 'serif'],
         calligraphic: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['var(--body)'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {

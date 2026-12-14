@@ -1,0 +1,30 @@
+export default [{
+  files: ['**/*.{js,jsx}'],
+  languageOptions: {
+    ecmaVersion: 'latest',
+    sourceType: 'module',
+    parserOptions: { ecmaFeatures: { jsx: true } },
+    globals: Object.fromEntries([
+      'window', 'document', 'navigator', 'console', 'localStorage', 'sessionStorage',
+      'FormData', 'File', 'FileReader', 'Blob', 'Image', 'URL', 'URLSearchParams',
+      'fetch', 'process', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
+      'requestAnimationFrame', 'cancelAnimationFrame', 'IntersectionObserver',
+      'ResizeObserver', 'AbortController', 'crypto', 'performance', 'alert', 'confirm',
+    ].map(name => [name, 'readonly'])),
+  },
+  rules: {
+    'no-undef': 'error',
+    'no-dupe-keys': 'error',
+    'no-dupe-args': 'error',
+    'no-duplicate-case': 'error',
+    'no-unreachable': 'error',
+    'no-unsafe-finally': 'error',
+    'no-unsafe-optional-chaining': 'error',
+    'no-fallthrough': 'error',
+    'no-const-assign': 'error',
+    'no-import-assign': 'error',
+    'no-self-assign': 'error',
+    'no-async-promise-executor': 'error',
+    'valid-typeof': 'error',
+  },
+}]

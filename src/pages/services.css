@@ -1,0 +1,127 @@
+.services { color: var(--ink); }
+.services main section:not(.folio) {
+  padding-block: clamp(2.5rem,5vw,4.5rem);
+  border-top: 1px solid var(--ink);
+}
+.services main h1 {
+  font-weight: 700;
+  font-size: clamp(2.35rem,5.25vw,4.6rem);
+  line-height: 1;
+  letter-spacing: -.065em;
+}
+.services main h1::after {
+  content: "";
+  display: inline-block;
+  width: .14em;
+  height: .14em;
+  margin-left: .05em;
+  background: var(--signal);
+}
+.services main h2, .services main h3 {
+  font-weight: 700;
+  font-size: clamp(1.8rem,3.2vw,2.75rem);
+  line-height: 1.06;
+}
+.services main p { line-height: 1.65; color: var(--soft); }
+.service-label {
+  color: var(--spot);
+  font: 600 .75rem/1.5 var(--body);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+a.service-label:hover { text-decoration: underline; }
+.service-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.services .service-title { padding-block: clamp(2.5rem,5vw,4rem); margin: 0; }
+.services .service-title h1 { font-size: clamp(4rem,8vw,7rem); }
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap: clamp(1rem,2vw,1.75rem);
+}
+.service-card, .service-grid article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: clamp(1.2rem,2vw,1.75rem);
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.service-card { transition: border-color .18s; }
+.service-card:is(:hover,:focus-visible) { border-color: var(--ink); }
+.service-card:is(:hover,:focus-visible) h2 { color: var(--spot); }
+.service-card > div { width: 100%; }
+@media (min-width: 1024px) {
+  .service-title + .service-list .service-card > div { min-height: clamp(4.93rem,7.16vw,6.36rem); }
+}
+@media (max-width: 480px) {
+  .services .cover-actions { grid-template-columns: 1fr; width: 100%; }
+  .services .cover-actions a { padding-inline: 1.1rem; justify-content: space-between; font-size: .875rem; }
+}
+.service-card div svg, .service-pair svg { flex: none; color: var(--spot); }
+.services .service-card h2, .services .service-grid h3 {
+  font-size: clamp(1.55rem,2.25vw,2rem);
+  overflow-wrap: anywhere;
+}
+.service-grid p { font-size: .95rem; }
+.service-print { width: 100%; height: auto; }
+.service-card .service-print {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: .35rem;
+}
+.service-intro, .service-pair {
+  display: grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+  gap: 6%;
+}
+.service-intro { align-items: center; padding-block: clamp(3rem,6vw,6rem); }
+.service-intro h1 { margin: 1rem 0 1.5rem; }
+.service-intro p { max-width: 60ch; font-size: 1.06rem; margin-bottom: 1.8rem; }
+.service-pair h2 { margin-bottom: 1.5rem; }
+.service-pair li {
+  display: flex;
+  gap: .8rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--rule);
+}
+.service-pair li svg { margin-top: .15rem; }
+.service-heading > a, .service-grid article a {
+  display: inline-flex;
+  gap: .4rem;
+  align-items: center;
+  font-weight: 600;
+  font-size: .92rem;
+  color: var(--spot);
+}
+.service-grid article a { margin-top: auto; }
+.service-heading > a:hover, .service-grid article a:hover { text-decoration: underline; }
+.service-faq { grid-template-columns: 1fr 1.6fr; }
+.service-faq details { border-bottom: 1px solid var(--rule); }
+.service-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.1rem;
+  padding-block: 1rem;
+  list-style: none;
+}
+.service-faq summary::-webkit-details-marker { display: none; }
+.service-faq details[open] svg { transform: rotate(45deg); }
+.service-faq details p { padding-bottom: 1.25rem; }
+@media (max-width: 800px) {
+  .service-intro, .service-pair { grid-template-columns: 1fr; gap: 2rem; }
+  .service-intro .service-print { max-width: 22rem; margin: auto; }
+  .service-faq { gap: 0; }
+  .service-title .cover-actions { width: 100%; }
+}

@@ -1,8 +1,11 @@
+import LanguageSwitch from '../components/LanguageSwitch';
+import { brandMark, orbit } from '../components/PortfolioArt';
+import './admin.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Terminal,
+  ArrowLeft,
   Layers,
   Briefcase,
   Cpu,
@@ -41,7 +44,7 @@ import {
   supabase,
   isSupabaseConfigured,
   ADMIN_SECRET_KEY,
-} from '../lib/supabase';
+} from '../lib/adminClient';
 import { uploadProjectImageAsWebP } from '../lib/imageUpload';
 import ImageCropModal from '../components/ImageCropModal';
 import { translateText } from '../lib/translator';
@@ -49,7 +52,7 @@ import {
   PROJECT_TRANSLATIONS_EN,
   EXPERIENCE_TRANSLATIONS_EN,
 } from '../lib/i18n';
-import { usePortfolioData } from '../context/PortfolioDataContext';
+import { PortfolioDataProvider, usePortfolioData } from '../context/PortfolioDataContext';
 
 // Deep path helpers for per-field bilingual editing & translation triggers
 function getByPath(obj, pathStr) {
@@ -113,19 +116,17 @@ const SKILL_CATEGORIES = [
   'Ecosystem & Productivity',
 ];
 
-export default function AdminDashboard() {
+export default function AdminRoute() {
+  return (
+    <PortfolioDataProvider scope="admin" client={supabase}>
+      <AdminDashboard />
+    </PortfolioDataProvider>
+  );
+}
+
+function AdminDashboard() {
   const [showSecretKey, setShowSecretKey] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  // Admin (halaman privat): kunci skala viewport agar field boleh berfont kecil
-  // di mobile tanpa memicu auto-zoom. Dipulihkan saat keluar dari admin.
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="viewport"]');
-    if (!meta) return undefined;
-    const original = meta.getAttribute('content');
-    meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
-    return () => meta.setAttribute('content', original);
-  }, []);
-
   const {
     language,
     setLanguage,
@@ -423,13 +424,13 @@ export default function AdminDashboard() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase">
+          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase">
             {label}
           </label>
           {hasChangedInOpposite && (
             <span
               title={`Teks bahasa ${oppositeUpper} baru saja diubah: "${oppositeValue || ''}". Klik ikon translate di kanan jika ingin menerjemahkannya ke ${currentUpper}.`}
-              className="inline-flex items-center gap-1 text-[10px] sm:text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-bold uppercase tracking-wider animate-pulse"
+              className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-ui-amber-ink font-mono font-bold uppercase tracking-wider"
             >
               ● Berubah di {oppositeUpper}
             </span>
@@ -443,10 +444,10 @@ export default function AdminDashboard() {
           title={`Terjemahkan teks dari bahasa ${oppositeUpper} ("${
             oppositeValue || ''
           }") ke ${currentUpper}`}
-          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-[10px] sm:text-xs uppercase transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
             hasChangedInOpposite
-              ? 'bg-amber-500 text-[#181818] border-amber-400 hover:bg-[#fcfbf9]'
-              : 'bg-[#141414] text-[#8c7355] border-[#3a3835] hover:border-[#8c7355] hover:text-[#fcfbf9]'
+              ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+              : 'bg-ui-paper text-ui-spot border-ui-rule hover:border-ui-spot hover:text-ui-ink'
           }`}
         >
           <Languages
@@ -561,14 +562,12 @@ export default function AdminDashboard() {
       projectInitialRef.current = projectSnapshot(projectForm);
       setSnapshotTick((n) => n + 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectModalOpen]);
   useEffect(() => {
     if (expModalOpen) {
       expInitialRef.current = expSnapshot(expForm);
       setSnapshotTick((n) => n + 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expModalOpen]);
 
   const projectModalDirty =
@@ -655,7 +654,6 @@ export default function AdminDashboard() {
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anyDirty]);
 
   const showToast = (text, type = 'success') => {
@@ -707,6 +705,7 @@ export default function AdminDashboard() {
           } else {
             setIsAuthenticated(true);
             sessionStorage.setItem('ih_admin_auth', 'true');
+            refreshData();
             showToast('Authenticated via Supabase Auth');
           }
         }
@@ -956,13 +955,13 @@ export default function AdminDashboard() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase">
+          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase">
             {label}
           </label>
           {hasChangedInOpposite && (
             <span
               title={`Teks bahasa ${oppositeUpper} baru saja diubah: "${oppositeValue}". Klik ikon translate di kanan jika ingin menerjemahkannya ke ${currentUpper}.`}
-              className="inline-flex items-center gap-1 text-[10px] sm:text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-bold uppercase tracking-wider animate-pulse"
+              className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-ui-amber-ink font-mono font-bold uppercase tracking-wider"
             >
               ● Berubah di {oppositeUpper}
             </span>
@@ -973,10 +972,10 @@ export default function AdminDashboard() {
           disabled={isTranslatingThis}
           onClick={() => handleTranslateProjectField(fieldBase)}
           title={`Terjemahkan dari ${oppositeUpper} ("${oppositeValue}") ke ${currentUpper}`}
-          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-[10px] sm:text-xs uppercase transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
             hasChangedInOpposite
-              ? 'bg-amber-500 text-[#181818] border-amber-400 hover:bg-[#fcfbf9]'
-              : 'bg-[#141414] text-[#8c7355] border-[#3a3835] hover:border-[#8c7355] hover:text-[#fcfbf9]'
+              ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+              : 'bg-ui-paper text-ui-spot border-ui-rule hover:border-ui-spot hover:text-ui-ink'
           }`}
         >
           <Languages
@@ -1407,13 +1406,13 @@ export default function AdminDashboard() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase">
+          <label className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase">
             {label}
           </label>
           {hasChangedInOpposite && (
             <span
               title={`Teks bahasa ${oppositeUpper} baru saja diubah: "${oppositeValue}". Klik ikon translate di kanan jika ingin menerjemahkannya ke ${currentUpper}.`}
-              className="inline-flex items-center gap-1 text-[10px] sm:text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-bold uppercase tracking-wider animate-pulse"
+              className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-400 text-ui-amber-ink font-mono font-bold uppercase tracking-wider"
             >
               ● Berubah di {oppositeUpper}
             </span>
@@ -1424,10 +1423,10 @@ export default function AdminDashboard() {
           disabled={isTranslatingThis}
           onClick={() => handleTranslateExpField(fieldBase)}
           title={`Terjemahkan dari ${oppositeUpper} ("${oppositeValue}") ke ${currentUpper}`}
-          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-[10px] sm:text-xs uppercase transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 p-1.5 sm:px-2 sm:py-1 border font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
             hasChangedInOpposite
-              ? 'bg-amber-500 text-[#181818] border-amber-400 hover:bg-[#fcfbf9]'
-              : 'bg-[#141414] text-[#8c7355] border-[#3a3835] hover:border-[#8c7355] hover:text-[#fcfbf9]'
+              ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+              : 'bg-ui-paper text-ui-spot border-ui-rule hover:border-ui-spot hover:text-ui-ink'
           }`}
         >
           <Languages
@@ -1549,13 +1548,13 @@ export default function AdminDashboard() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
         <div className="flex items-center gap-1.5">
-          <label className="block font-mono text-[10px] sm:text-[11px] text-[#d8d2c7] uppercase">
+          <label className="block font-mono text-[11px] sm:text-[11px] text-ui-soft uppercase">
             {label} ({currentUpper})
           </label>
           {hasChangedInOpposite && (
             <span
               title={`Teks sub-experience bahasa ${oppositeUpper} berubah: "${oppositeValue}". Klik tombol translate di samping untuk menyamakan.`}
-              className="text-[9px] px-1.5 py-0.2 bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-bold uppercase animate-pulse"
+              className="text-[9px] px-1.5 py-0.2 bg-amber-500/20 border border-amber-400 text-ui-amber-ink font-mono font-bold uppercase"
             >
               ● {oppositeUpper}
             </span>
@@ -1566,10 +1565,10 @@ export default function AdminDashboard() {
           disabled={isTranslatingThis}
           onClick={() => handleTranslateSubExpField(sub.id, fieldBase)}
           title={`Terjemahkan ${oppositeUpper} ke ${currentUpper}`}
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 border font-mono font-bold text-[9px] sm:text-[10px] uppercase transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 border font-mono font-bold text-[9px] sm:text-[11px] uppercase transition-colors cursor-pointer ${
             hasChangedInOpposite
-              ? 'bg-amber-500 text-[#181818] border-amber-400 hover:bg-[#fcfbf9]'
-              : 'bg-[#1a1a1a] text-[#8c7355] border-[#3a3835] hover:border-[#8c7355] hover:text-[#fcfbf9]'
+              ? 'bg-amber-500 text-black border-amber-400 hover:bg-amber-400'
+              : 'bg-ui-paper text-ui-spot border-ui-rule hover:border-ui-spot hover:text-ui-ink'
           }`}
         >
           <Languages
@@ -1913,13 +1912,11 @@ export default function AdminDashboard() {
   // ==========================================================================
   if (!isAuthenticated) {
     return (
-      <div className="theme-admin min-h-screen bg-[#181818] text-[#fcfbf9] flex flex-col justify-between p-4 sm:p-8 transition-colors duration-200">
-        <div className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 border-b border-[#333333] pb-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Terminal className="w-5 h-5 text-[#8c7355] shrink-0" aria-hidden="true" />
-            <span className="font-mono font-bold text-xs sm:text-sm tracking-wider uppercase truncate">
-              IRFAN HARIYANTO // ADMIN CONSOLE
-            </span>
+      <div className="theme-admin admin-login min-h-screen bg-ui-paper text-ui-ink flex flex-col justify-between px-4 sm:px-6 lg:px-8">
+        <header className="max-w-7xl w-full mx-auto flex items-center justify-between gap-3 border-b border-ui-rule h-20">
+          <div className="admin-brand">
+            {brandMark}
+            <span>Irfan Hariyanto</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1935,175 +1932,172 @@ export default function AdminDashboard() {
                   ? 'Switch to Light Mode'
                   : 'Switch to Dark Mode'
               }
-              className="inline-flex items-center justify-center w-9 h-9 border border-[#444444] bg-[#222222] text-[#fcfbf9] hover:border-[#8c7355] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 border border-ui-rule bg-ui-sheet text-ui-ink hover:border-ui-spot transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Sun className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-[#8c7355]" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-ui-spot" aria-hidden="true" />
               )}
             </button>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#444444] bg-[#222222] text-[#fcfbf9] font-mono font-bold text-xs uppercase hover:border-[#8c7355] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-ui-rule bg-ui-sheet text-ui-ink font-mono font-bold text-xs uppercase hover:border-ui-spot transition-colors"
             >
-              <span>← Back</span>
+              <ArrowLeft size={16} /><span>Back</span>
               <span className="hidden sm:inline">to Public Portfolio</span>
             </Link>
           </div>
-        </div>
+        </header>
 
-        <div className="max-w-xl w-full mx-auto my-8 sm:my-12 border border-[#3a3835] bg-[#1f1f1f] p-5 sm:p-10">
-          <div className="flex items-center justify-between pb-4 mb-5 sm:mb-6 border-b border-[#333333]">
-            <span className="font-mono font-bold text-[10px] sm:text-xs text-[#8c7355] uppercase tracking-widest">
-              AUTH // SECURITY GATEWAY
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[10px] sm:text-xs text-[#16a34a]">
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              PROTECTED ROUTE
-            </span>
-          </div>
+        <main className="admin-login-layout max-w-7xl w-full mx-auto">
+          <div className="admin-entry">
+            <div className="flex items-center gap-2 text-ui-spot font-mono font-bold text-xs uppercase">
+              <Lock size={15} aria-hidden="true" />
+              Admin Console
+            </div>
+            <h1>Admin Control Panel<span className="text-ui-spot">.</span></h1>
+            <p className="mt-1.5 font-sans font-medium text-xs sm:text-sm text-ui-soft leading-snug">
+              Masuk untuk mengubah seluruh konten halaman (Hero, About, Statistik, Proyek, Pengalaman, Keahlian, Kontak, hingga Footer) secara dinamis.
+            </p>
 
-          <h1 className="font-display font-bold text-lg sm:text-xl md:text-2xl text-[#fcfbf9] tracking-tight">
-            Admin Control Panel
-          </h1>
-          <p className="mt-1.5 font-sans font-medium text-xs sm:text-sm text-neutral-500 leading-snug">
-            Masuk untuk mengubah seluruh konten halaman (Hero, About, Statistik, Proyek, Pengalaman, Keahlian, Kontak, hingga Footer) secara dinamis.
-          </p>
-
-          <div className="mt-5 sm:mt-6 grid grid-cols-2 border border-[#3a3835] bg-[#141414] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMethod('key');
-                setAuthError('');
-              }}
-              className={`min-w-0 px-2 sm:px-3 py-2 text-center leading-tight font-mono font-bold text-[11px] sm:text-sm uppercase tracking-normal sm:tracking-wider break-words transition-colors cursor-pointer ${
-                authMethod === 'key'
-                  ? 'bg-[#8c7355] text-[#181818]'
-                  : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-              }`}
-            >
-              01. Secret Access Key
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMethod('supabase');
-                setAuthError('');
-              }}
-              className={`min-w-0 px-2 sm:px-3 py-2 text-center leading-tight font-mono font-bold text-[11px] sm:text-sm uppercase tracking-normal sm:tracking-wider break-words transition-colors cursor-pointer ${
-                authMethod === 'supabase'
-                  ? 'bg-[#8c7355] text-[#181818]'
-                  : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-              }`}
-            >
-              02. Supabase Email Auth
-            </button>
-          </div>
-
-          <form onSubmit={handleLogin} className="mt-5 sm:mt-6 space-y-4 sm:space-y-5">
-            {authMethod === 'key' ? (
-              <div>
-                <label
-                  htmlFor="secretKey"
-                  className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase mb-1.5"
+            <form onSubmit={handleLogin} className="admin-auth-card mt-6 space-y-5">
+              <div className="admin-methods grid grid-cols-2 border p-1">
+                <button
+                  type="button"
+                  aria-pressed={authMethod === 'key'}
+                  onClick={() => {
+                    setAuthMethod('key');
+                    setAuthError('');
+                  }}
+                  className={`min-w-0 px-2 sm:px-3 py-2 text-center leading-tight font-mono font-bold text-[11px] sm:text-sm uppercase tracking-normal sm:tracking-wider break-words transition-colors cursor-pointer ${
+                    authMethod === 'key'
+                      ? 'bg-ui-ink text-ui-paper'
+                      : 'text-ui-soft hover:text-ui-ink'
+                  }`}
                 >
-                  ADMIN ACCESS KEY *
-                </label>
-                <div className="relative">
-                  <input
-                    id="secretKey"
-                    type={showSecretKey ? 'text' : 'password'}
-                    required
-                    value={secretKeyInput}
-                    onChange={(e) => setSecretKeyInput(e.target.value)}
-                    placeholder="Masukkan kunci akses"
-                    autoComplete="off"
-                    className="w-full min-w-0 pl-3 pr-11 py-2 sm:pl-4 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-bold text-base sm:text-sm text-[#fcfbf9] outline-none truncate"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSecretKey((v) => !v)}
-                    aria-label={showSecretKey ? 'Sembunyikan kunci' : 'Tampilkan kunci'}
-                    aria-pressed={showSecretKey}
-                    className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-[#d8d2c7] hover:text-[#8c7355] cursor-pointer"
-                  >
-                    {showSecretKey ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-                  </button>
-                </div>
+                  Secret Access Key
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={authMethod === 'supabase'}
+                  onClick={() => {
+                    setAuthMethod('supabase');
+                    setAuthError('');
+                  }}
+                  className={`min-w-0 px-2 sm:px-3 py-2 text-center leading-tight font-mono font-bold text-[11px] sm:text-sm uppercase tracking-normal sm:tracking-wider break-words transition-colors cursor-pointer ${
+                    authMethod === 'supabase'
+                      ? 'bg-ui-ink text-ui-paper'
+                      : 'text-ui-soft hover:text-ui-ink'
+                  }`}
+                >
+                  Supabase Email Auth
+                </button>
               </div>
-            ) : (
-              <>
+
+              {authMethod === 'key' ? (
                 <div>
                   <label
-                    htmlFor="adminEmail"
-                    className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase mb-1.5"
+                    htmlFor="secretKey"
+                    className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase mb-1.5"
                   >
-                    SUPABASE ADMIN EMAIL *
-                  </label>
-                  <input
-                    id="adminEmail"
-                    type="email"
-                    required
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="admin@example.com"
-                    className="w-full px-3 py-2 sm:px-4 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-base sm:text-sm text-[#fcfbf9] outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="adminPassword"
-                    className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-[#d8d2c7] uppercase mb-1.5"
-                  >
-                    PASSWORD *
+                    ADMIN ACCESS KEY *
                   </label>
                   <div className="relative">
                     <input
-                      id="adminPassword"
-                      type={showPassword ? 'text' : 'password'}
+                      id="secretKey"
+                      type={showSecretKey ? 'text' : 'password'}
                       required
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full min-w-0 pl-3 pr-11 py-2 sm:pl-4 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-base sm:text-sm text-[#fcfbf9] outline-none"
+                      value={secretKeyInput}
+                      onChange={(e) => setSecretKeyInput(e.target.value)}
+                      placeholder="Masukkan kunci akses"
+                      autoComplete="off"
+                      className="w-full min-w-0 pl-3 pr-11 py-2 sm:pl-4 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-bold text-base sm:text-sm text-ui-ink outline-none truncate"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      aria-pressed={showPassword}
-                      className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-[#d8d2c7] hover:text-[#8c7355] cursor-pointer"
+                      onClick={() => setShowSecretKey((v) => !v)}
+                      aria-label={showSecretKey ? 'Sembunyikan kunci' : 'Tampilkan kunci'}
+                      aria-pressed={showSecretKey}
+                      className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-ui-soft hover:text-ui-spot cursor-pointer"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                      {showSecretKey ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
-              </>
-            )}
+              ) : (
+                <>
+                  <div>
+                    <label
+                      htmlFor="adminEmail"
+                      className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase mb-1.5"
+                    >
+                      SUPABASE ADMIN EMAIL *
+                    </label>
+                    <input
+                      id="adminEmail"
+                      type="email"
+                      required
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="admin@example.com"
+                      className="w-full px-3 py-2 sm:px-4 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-base sm:text-sm text-ui-ink outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="adminPassword"
+                      className="block font-mono text-xs sm:text-sm font-medium tracking-wide text-ui-soft uppercase mb-1.5"
+                    >
+                      PASSWORD *
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="adminPassword"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full min-w-0 pl-3 pr-11 py-2 sm:pl-4 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-base sm:text-sm text-ui-ink outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-ui-soft hover:text-ui-spot cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
 
-            {authError && (
-              <div className="p-3 bg-red-950/60 border border-red-500 font-sans font-semibold text-xs text-red-200 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-                <span>{authError}</span>
-              </div>
-            )}
+              {authError && (
+                <div className="p-3 bg-red-500/10 border border-red-500 font-sans font-semibold text-xs text-ui-red-ink flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-ui-red-ink" />
+                  <span>{authError}</span>
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full py-2.5 sm:py-3.5 px-4 sm:px-6 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs sm:text-sm uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
-            >
-              {authLoading
-                ? 'Authenticating...'
-                : 'Authenticate & Enter Console ↗'}
-            </button>
-          </form>
-        </div>
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-2.5 sm:py-3.5 px-4 sm:px-6 font-mono font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                {authLoading
+                  ? 'Authenticating...'
+                  : 'Authenticate & Enter Console'}
+              </button>
+            </form>
+          </div>
+          <div className="admin-print">{orbit}</div>
+        </main>
 
-        <div className="max-w-6xl w-full mx-auto border-t border-[#333333] pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono font-bold text-xs text-[#8c7355]">
-          <span>SWISS INDUSTRIAL CMS &amp; ADMIN SYSTEM v2.5</span>
+        <div className="max-w-7xl w-full mx-auto border-t border-ui-rule py-5 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono font-bold text-xs text-ui-spot">
+          <span>PORTFOLIO CMS v2.5</span>
           <span>
             MODE:{' '}
             {dbMode === 'supabase'
@@ -2119,64 +2113,26 @@ export default function AdminDashboard() {
   // RENDER 2: AUTHENTICATED FULL CMS DASHBOARD
   // ==========================================================================
   return (
-    <div className="theme-admin min-h-screen bg-[#181818] text-[#fcfbf9] flex flex-col transition-colors duration-200">
+    <div className="theme-admin min-h-screen bg-ui-paper text-ui-ink flex flex-col transition-colors duration-200">
       {/* Top Industrial Header */}
-      <header className="sticky top-0 z-40 bg-[#181818]/95 backdrop-blur-md border-b border-[#333333]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <header className="lg:sticky top-0 z-40 bg-ui-paper border-b border-ui-rule">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 lg:py-0 lg:h-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#8c7355] text-[#181818] flex items-center justify-center font-mono font-bold text-xs sm:text-sm shrink-0">
-              IH
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="font-display font-bold text-sm sm:text-lg text-[#fcfbf9]">
-                  ADMIN CONSOLE
-                </span>
+            <div className="admin-brand">{brandMark}<span>Admin Console</span></div>
                 <span
-                  className={`text-[10px] sm:text-xs px-2 py-0.5 font-mono font-bold uppercase border ${
+                  className={`text-xs px-2 py-0.5 font-mono font-bold uppercase border ${
                     dbMode === 'supabase'
-                      ? 'bg-[#16a34a]/20 text-[#16a34a] border-[#16a34a]'
-                      : 'bg-[#8c7355]/20 text-[#d8d2c7] border-[#8c7355]'
+                      ? 'bg-emerald-500/10 text-ui-green-ink border-ui-green-ink'
+                      : 'bg-ui-paper text-ui-soft border-ui-spot'
                   }`}
                 >
                   {dbMode === 'supabase' ? '● SUPABASE LIVE' : '● DYNAMIC STORE'}
                 </span>
-              </div>
-              <div className="hidden sm:block font-mono font-semibold text-xs text-neutral-500 leading-snug">
-                FULL PORTFOLIO CONTENT MANAGEMENT
-              </div>
-            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="admin-actions flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Bilingual Editor Switcher (ID | EN) — Pure Mode Switch */}
-            <div
-              className="inline-flex items-center border border-[#3a3835] bg-[#141414]"
-              title="Ganti bahasa mode edit (teks tetap aman & tidak tertimpa otomatis kecuali ikon translate pada field diklik)"
-            >
-              <button
-                type="button"
-                onClick={() => handleSwitchEditLanguage('id')}
-                className={`px-2.5 py-1.5 sm:py-2 font-mono font-bold text-xs uppercase transition-colors cursor-pointer ${
-                  language === 'id'
-                    ? 'bg-[#8c7355] text-[#181818]'
-                    : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                }`}
-              >
-                ID
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchEditLanguage('en')}
-                className={`px-2.5 py-1.5 sm:py-2 font-mono font-bold text-xs uppercase border-l border-[#3a3835] transition-colors cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#8c7355] text-[#181818]'
-                    : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                }`}
-              >
-                EN
-              </button>
-            </div>
+            <LanguageSwitch language={language} onChange={handleSwitchEditLanguage} className="admin-switch" title="Ganti bahasa mode edit (teks tetap aman & tidak tertimpa otomatis kecuali ikon translate pada field diklik)" />
 
             {/* Light / Dark Mode Switcher */}
             <button
@@ -2192,12 +2148,12 @@ export default function AdminDashboard() {
                   ? 'Switch to Light Mode'
                   : 'Switch to Dark Mode'
               }
-              className="inline-flex items-center justify-center p-1.5 sm:p-2 bg-[#222222] border border-[#3a3835] hover:border-[#8c7355] text-[#fcfbf9] cursor-pointer"
+              className="inline-flex items-center justify-center p-1.5 sm:p-2 bg-ui-sheet border border-ui-rule hover:border-ui-spot text-ui-ink cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-[#8c7355]" aria-hidden="true" />
+                <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-ui-spot" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-[#8c7355]" aria-hidden="true" />
+                <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-ui-spot" aria-hidden="true" />
               )}
             </button>
 
@@ -2207,7 +2163,8 @@ export default function AdminDashboard() {
                 refreshData();
                 showToast('Data berhasil disinkronkan ulang.');
               }}
-              className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-2 bg-[#222222] border border-[#3a3835] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#fcfbf9] cursor-pointer"
+              aria-label="Refresh Data"
+              className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-2 bg-ui-sheet border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-ink cursor-pointer"
               title="Refresh Data"
             >
               <RefreshCw
@@ -2224,17 +2181,18 @@ export default function AdminDashboard() {
                   requestLeave(() => navigate('/'));
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-[#222222] border border-[#3a3835] hover:border-[#8c7355] font-mono font-bold text-xs text-[#fcfbf9] uppercase cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-ui-sheet border border-ui-rule hover:border-ui-spot font-mono font-bold text-xs text-ui-ink uppercase cursor-pointer"
             >
-              <Eye className="w-4 h-4 text-[#8c7355]" />
+              <Eye className="w-4 h-4 text-ui-spot" />
               <span className="hidden md:inline">View Live Site ↗</span>
               <span className="md:hidden">Live ↗</span>
             </Link>
 
             <button
               type="button"
+              aria-label="Logout"
               onClick={() => requestLeave(handleLogout)}
-              className="inline-flex items-center gap-1.5 p-1.5 sm:px-3.5 sm:py-2 bg-red-950/70 border border-red-700 hover:bg-red-800 font-mono font-bold text-xs text-red-100 uppercase cursor-pointer"
+              className="inline-flex items-center gap-1.5 p-1.5 sm:px-3.5 sm:py-2 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white font-mono font-bold text-xs text-ui-red-ink uppercase cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline">Logout</span>
@@ -2244,20 +2202,38 @@ export default function AdminDashboard() {
       </header>
 
       {/* Main Layout: Sidebar + Content Area */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+      <div className="admin-layout flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
         {/* Left Sidebar Navigation (3 Cols) */}
-        <aside className="lg:col-span-3 space-y-4 sm:space-y-4 sm:space-y-6">
-          <div className="border border-[#333333] bg-[#1f1f1f]">
-            <div className="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-[#333333] font-mono font-bold text-[10px] sm:text-xs text-[#8c7355] uppercase tracking-wider">
-              SECTION EDITORS (08)
+        <aside className="min-w-0 lg:col-span-3 space-y-4 sm:space-y-6">
+          <div className="border border-ui-rule bg-ui-sheet">
+            <label htmlFor="admin-section" className="block px-4 py-3 border-b border-ui-rule font-mono font-bold text-xs text-ui-spot uppercase">
+              Section editors ({ADMIN_TABS.length})
+            </label>
+            <div className="p-2 lg:hidden">
+              <select
+                id="admin-section"
+                className="w-full bg-ui-paper border border-ui-rule px-3 py-2.5"
+                value={activeTab}
+                onChange={(event) => {
+                  const nextTab = event.target.value;
+                  requestLeave(() => setActiveTab(nextTab));
+                }}
+              >
+                {ADMIN_TABS.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.label}{tab.id === 'messages' && unreadCount ? ' (' + unreadCount + ')' : ''}{dirtyTabs.includes(tab.id) ? ' *' : ''}
+                  </option>
+                ))}
+              </select>
             </div>
-            <nav className="flex lg:flex-col overflow-x-auto lg:overflow-x-visible divide-x lg:divide-x-0 lg:divide-y divide-[#2c2c2c] no-scrollbar">
+            <nav aria-label="Section editors" className="hidden lg:flex flex-col gap-1 p-2">
               {ADMIN_TABS.map((tab) => {
                 const IconComponent = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    aria-current={isActive ? 'page' : undefined}
                     type="button"
                     onClick={() => {
                       if (tab.id === activeTab) return;
@@ -2265,20 +2241,17 @@ export default function AdminDashboard() {
                     }}
                     className={`w-auto lg:w-full shrink-0 px-3 py-2 sm:px-4 sm:py-3.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#fcfbf9] text-[#181818]'
-                        : 'text-[#d8d2c7] hover:bg-[#262626] hover:text-[#fcfbf9]'
+                        ? 'bg-ui-ink text-ui-paper'
+                        : 'text-ui-soft hover:bg-ui-paper hover:text-ui-ink'
                     }`}
                   >
                     <div className="flex items-center gap-2 sm:gap-3">
                       <IconComponent
                         className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-[#181818]' : 'text-[#8c7355]'
+                          isActive ? 'text-ui-paper' : 'text-ui-spot'
                         }`}
                       />
                       <div>
-                        <span className="hidden lg:block font-mono font-bold text-[10px] opacity-75">
-                          MODULE // {tab.index}
-                        </span>
                         <span className="font-sans font-bold text-xs sm:text-sm whitespace-nowrap">
                           {tab.label}
                         </span>
@@ -2286,14 +2259,14 @@ export default function AdminDashboard() {
                     </div>
 
                     {tab.id === 'messages' && unreadCount > 0 && (
-                      <span className="text-[10px] sm:text-xs px-2 py-0.5 bg-[#16a34a] text-[#fcfbf9] font-mono font-bold">
+                      <span className="text-xs px-2 py-0.5 bg-emerald-700 text-white font-mono font-bold">
                         {unreadCount}
                       </span>
                     )}
                     {dirtyTabs.includes(tab.id) && (
                       <span
                         title="Ada perubahan yang belum disimpan"
-                        className="inline-flex items-center gap-1 text-[10px] sm:text-xs px-2 py-0.5 bg-amber-500 text-[#181818] font-mono font-bold uppercase animate-pulse"
+                        className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-amber-500 text-black font-mono font-bold uppercase"
                       >
                         ● Unsaved
                       </span>
@@ -2305,40 +2278,40 @@ export default function AdminDashboard() {
           </div>
 
           {/* Quick Telemetry Counters */}
-          <div className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-5 space-y-3 sm:space-y-4">
-            <div className="font-mono font-bold text-[10px] sm:text-xs text-[#8c7355] uppercase tracking-wider">
+          <div className="border border-ui-rule bg-ui-sheet p-4 sm:p-5 space-y-3 sm:space-y-4">
+            <div className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
               DATABASE TELEMETRY
             </div>
             <div className="grid grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-3">
-              <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c]">
-                <div className="font-mono font-bold text-base sm:text-xl text-[#fcfbf9]">
+              <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule">
+                <div className="font-mono font-bold text-base sm:text-xl text-ui-ink">
                   {projects.length}
                 </div>
-                <div className="font-mono font-semibold text-[10px] sm:text-xs text-[#d8d2c7] truncate">
+                <div className="font-mono font-semibold text-xs text-ui-soft truncate">
                   PROJECTS
                 </div>
               </div>
-              <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c]">
-                <div className="font-mono font-bold text-base sm:text-xl text-[#fcfbf9]">
+              <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule">
+                <div className="font-mono font-bold text-base sm:text-xl text-ui-ink">
                   {experiences.length}
                 </div>
-                <div className="font-mono font-semibold text-[10px] sm:text-xs text-[#d8d2c7] truncate">
+                <div className="font-mono font-semibold text-xs text-ui-soft truncate">
                   EXPERIENCES
                 </div>
               </div>
-              <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c]">
-                <div className="font-mono font-bold text-base sm:text-xl text-[#fcfbf9]">
+              <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule">
+                <div className="font-mono font-bold text-base sm:text-xl text-ui-ink">
                   {skills.length}
                 </div>
-                <div className="font-mono font-semibold text-[10px] sm:text-xs text-[#d8d2c7] truncate">
+                <div className="font-mono font-semibold text-xs text-ui-soft truncate">
                   SKILLS
                 </div>
               </div>
-              <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c]">
-                <div className="font-mono font-bold text-base sm:text-xl text-[#16a34a]">
+              <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule">
+                <div className="font-mono font-bold text-base sm:text-xl text-ui-green-ink">
                   {messages.length}
                 </div>
-                <div className="font-mono font-semibold text-[10px] sm:text-xs text-[#d8d2c7] truncate">
+                <div className="font-mono font-semibold text-xs text-ui-soft truncate">
                   MESSAGES
                 </div>
               </div>
@@ -2350,9 +2323,9 @@ export default function AdminDashboard() {
                 await seedDefaultData();
                 showToast('Seluruh konten & data default berhasil di-reset.');
               }}
-              className="w-full py-2 px-3 sm:py-2.5 bg-[#141414] border border-[#3a3835] hover:border-[#8c7355] font-mono font-bold text-xs text-[#d8d2c7] hover:text-[#fcfbf9] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2 px-3 sm:py-2.5 bg-ui-paper border border-ui-rule hover:border-ui-spot font-mono font-bold text-xs text-ui-soft hover:text-ui-ink flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-[#8c7355]" />
+              <Database className="w-3.5 h-3.5 text-ui-spot" />
               <span>Reset / Seed Default Data</span>
             </button>
           </div>
@@ -2364,42 +2337,42 @@ export default function AdminDashboard() {
             const mainClicks = Number(siteClicks['irfanhariyanto.my.id']) || 0;
             const totalSiteClicks = ceoClicks + mainClicks;
             return (
-              <div className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-5 space-y-3">
+              <div className="border border-ui-rule bg-ui-sheet p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-mono font-bold text-[10px] sm:text-xs text-[#8c7355] uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 shrink-0" />
                     <span>TOTAL KLIK WEBSITE</span>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#141414] border border-[#8c7355]/60 font-mono font-bold text-xs text-[#fcfbf9]">
+                  <span className="px-2 py-0.5 bg-ui-paper border border-ui-spot font-mono font-bold text-xs text-ui-ink">
                     {totalSiteClicks}
                   </span>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c] flex items-center justify-between gap-2">
+                  <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-xs text-[#fcfbf9] truncate">
+                      <div className="font-mono font-bold text-xs text-ui-ink truncate">
                         irfan.sang.ceo
                       </div>
-                      <div className="font-mono text-[10px] text-[#8c857b]">
+                      <div className="font-mono text-[11px] text-ui-soft">
                         Domain Khusus
                       </div>
                     </div>
-                    <div className="font-mono font-bold text-base sm:text-lg text-[#8c7355] shrink-0">
+                    <div className="font-mono font-bold text-base sm:text-lg text-ui-spot shrink-0">
                       {ceoClicks}
                     </div>
                   </div>
 
-                  <div className="p-2.5 sm:p-3 bg-[#141414] border border-[#2c2c2c] flex items-center justify-between gap-2">
+                  <div className="p-2.5 sm:p-3 bg-ui-paper border border-ui-rule flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-xs text-[#fcfbf9] truncate">
+                      <div className="font-mono font-bold text-xs text-ui-ink truncate">
                         irfanhariyanto.my.id
                       </div>
-                      <div className="font-mono text-[10px] text-[#8c857b]">
+                      <div className="font-mono text-[11px] text-ui-soft">
                         Domain Utama + lainnya
                       </div>
                     </div>
-                    <div className="font-mono font-bold text-base sm:text-lg text-[#16a34a] shrink-0">
+                    <div className="font-mono font-bold text-base sm:text-lg text-ui-green-ink shrink-0">
                       {mainClicks}
                     </div>
                   </div>
@@ -2410,44 +2383,17 @@ export default function AdminDashboard() {
         </aside>
 
         {/* Right Main Content Area (9 Cols) */}
-        <section className="lg:col-span-9 space-y-5 sm:space-y-4 sm:space-y-6">
-          {/* Per-Field Translation & Change Indicator Banner */}
-          <div className="border border-[#8c7355]/70 bg-[#1a1815] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex items-start sm:items-center gap-2.5 sm:gap-3">
-              <div className="text-[10px] sm:text-xs px-2 py-0.5 bg-[#8c7355] text-[#181818] font-mono font-bold uppercase tracking-wider shrink-0">
-                {`MODE EDIT: ${language.toUpperCase()}`}
-              </div>
-              <p className="font-sans font-medium text-xs sm:text-sm text-neutral-500 leading-snug">
+        <section className="admin-workspace min-w-0 lg:col-span-9 space-y-5 sm:space-y-6">
+          <details className="admin-language text-ui-soft">
+            <summary className="cursor-pointer font-bold text-sm">
+              {language === 'id' ? 'Mode edit Bahasa Indonesia' : 'English editing mode'}
+            </summary>
+            <p className="mt-2 font-sans font-medium text-xs sm:text-sm text-ui-soft leading-snug">
                 {language === 'id'
                   ? 'Mode Bahasa Indonesia (ID). Mengganti bahasa tidak akan mengubah teks secara otomatis. Jika ada perubahan di bahasa EN, akan muncul tanda "● Berubah di EN" pada field terkait — klik ikon translate di sebelah kanan field jika ingin menerjemahkannya.'
                   : 'English (EN) Edit Mode. Switching languages keeps your text untouched. Fields modified in ID will display a "● Berubah di ID" badge — click the field’s translate icon only when you want to translate from ID.'}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleSwitchEditLanguage('id')}
-                className={`px-3 py-1.5 font-mono font-bold text-xs uppercase border cursor-pointer ${
-                  language === 'id'
-                    ? 'bg-[#fcfbf9] text-[#181818] border-[#fcfbf9]'
-                    : 'bg-[#141414] text-[#d8d2c7] border-[#3a3835] hover:border-[#8c7355]'
-                }`}
-              >
-                Mode ID
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchEditLanguage('en')}
-                className={`px-3 py-1.5 font-mono font-bold text-xs uppercase border cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#fcfbf9] text-[#181818] border-[#fcfbf9]'
-                    : 'bg-[#141414] text-[#d8d2c7] border-[#3a3835] hover:border-[#8c7355]'
-                }`}
-              >
-                Mode EN
-              </button>
-            </div>
-          </div>
+            </p>
+          </details>
 
           {/* Unsaved Changes Indicator for the Active Section */}
           {isSectionDirty(activeTab) && (
@@ -2455,13 +2401,13 @@ export default function AdminDashboard() {
               role="alert"
               className="border border-amber-400 bg-amber-500/10 px-4 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5"
             >
-              <span className="font-mono font-bold text-xs text-amber-300 uppercase tracking-wider">
+              <span className="font-mono font-bold text-xs text-ui-amber-ink uppercase tracking-wider">
                 ● Section ini ada perubahan yang belum disimpan — klik Save sebelum pindah section / refresh.
               </span>
               <button
                 type="button"
                 onClick={() => revertSection(activeTab)}
-                className="px-3 py-1.5 border border-amber-400 text-amber-300 hover:bg-amber-400 hover:text-[#181818] font-mono font-bold text-xs uppercase cursor-pointer"
+                className="px-3 py-1.5 border border-amber-400 text-ui-amber-ink hover:bg-amber-400 hover:text-black font-mono font-bold text-xs uppercase cursor-pointer"
               >
                 Batalkan Perubahan
               </button>
@@ -2474,20 +2420,20 @@ export default function AdminDashboard() {
           {activeTab === 'home' && (
             <form
               onSubmit={(e) => handleSaveSiteSection(e, 'Home & Hero')}
-              className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-8 space-y-5 sm:space-y-8"
+              className="border border-ui-rule bg-ui-sheet p-4 sm:p-8 space-y-5 sm:space-y-8"
             >
-              <div className="pb-5 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pb-5 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     01 / SECTION: NAVBAR &amp; HERO
                   </span>
-                  <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                  <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                     Edit Home &amp; Hero Content
                   </h2>
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Home &amp; Hero</span>
@@ -2496,7 +2442,7 @@ export default function AdminDashboard() {
 
               {/* Navbar Fields */}
               <div className="space-y-4">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   A. TOPBAR / NAVBAR IDENTITY
                 </h3>
                 <div className="grid grid-cols-1 gap-4">
@@ -2508,71 +2454,76 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('navbar.brandName', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Hero Status & Metadata */}
-              <div className="space-y-4 pt-6 border-t border-[#333333]">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
-                  B. HERO STATUS &amp; HEADLINE
+              <div className="space-y-4 pt-6 border-t border-ui-rule">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
+                  B. HERO &amp; HEADLINE
                 </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div className="sm:col-span-3">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
-                      Status Indicator
-                    </label>
-                    <select
-                      value={
-                        draftContent.hero?.available !== false ? 'true' : 'false'
-                      }
-                      onChange={(e) =>
-                        updateSiteField(
-                          'hero.available',
-                          e.target.value === 'true',
-                          true
-                        )
-                      }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#16a34a] outline-none"
-                    >
-                      <option value="true">● Available (Green Pulse)</option>
-                      <option value="false">● Busy / Booked (Bronze)</option>
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-5">
-                    {renderFieldLabel(
-                      'Availability Banner Text',
-                      'hero.statusText'
-                    )}
-                    <input
-                      type="text"
-                      value={draftContent.hero?.statusText || ''}
-                      onChange={(e) =>
-                        updateSiteField('hero.statusText', e.target.value)
-                      }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-4">
-                    {renderFieldLabel(
-                      'Location Text (Right)',
-                      'hero.locationText'
-                    )}
-                    <input
-                      type="text"
-                      value={draftContent.hero?.locationText || ''}
-                      onChange={(e) =>
-                        updateSiteField('hero.locationText', e.target.value)
-                      }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
-                    />
-                  </div>
+                <div>
+                  {renderFieldLabel(
+                    'Location Text',
+                    'hero.locationText'
+                  )}
+                  <input
+                    type="text"
+                    value={draftContent.hero?.locationText || ''}
+                    onChange={(e) =>
+                      updateSiteField('hero.locationText', e.target.value)
+                    }
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
+                  />
                 </div>
+
+                <details className="text-ui-soft">
+                  <summary className="cursor-pointer text-sm">
+                    {language === 'id' ? 'Status lama (tidak tampil di beranda)' : 'Previous status (hidden on homepage)'}
+                  </summary>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
+                        Status Indicator
+                      </label>
+                      <select
+                        value={
+                          draftContent.hero?.available !== false ? 'true' : 'false'
+                        }
+                        onChange={(e) =>
+                          updateSiteField(
+                            'hero.available',
+                            e.target.value === 'true',
+                            true
+                          )
+                        }
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-green-ink outline-none"
+                      >
+                        <option value="true">● Available (Green Pulse)</option>
+                        <option value="false">● Busy / Booked (Bronze)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      {renderFieldLabel(
+                        'Availability Banner Text',
+                        'hero.statusText'
+                      )}
+                      <input
+                        type="text"
+                        value={draftContent.hero?.statusText || ''}
+                        onChange={(e) =>
+                          updateSiteField('hero.statusText', e.target.value)
+                        }
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
+                      />
+                    </div>
+                  </div>
+                </details>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -2586,7 +2537,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.editionBadge', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -2600,7 +2551,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.archiveLabel', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -2614,7 +2565,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.name', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-display font-bold text-base text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-display font-bold text-base text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -2629,9 +2580,9 @@ export default function AdminDashboard() {
                         updateSiteField('hero.subtitle', e.target.value)
                       }
                       placeholder="Software Engineer, Full-Stack Developer, Visual Designer"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
-                    <p className="mt-1 text-[10px] font-mono text-neutral-400">
+                    <p className="mt-1 text-[11px] font-mono text-ui-soft">
                       💡 Tip: Masukkan lebih dari 1 role dipisahkan koma (contoh: <code>Software Engineer, Full-Stack Developer, Visual Designer</code>) untuk animasi berganti otomatis!
                     </p>
                   </div>
@@ -2648,14 +2599,14 @@ export default function AdminDashboard() {
                     onChange={(e) =>
                       updateSiteField('hero.summary', e.target.value)
                     }
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
 
               {/* Hero Right Stamp & CTAs */}
-              <div className="space-y-4 pt-6 border-t border-[#333333]">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+              <div className="space-y-4 pt-6 border-t border-ui-rule">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   C. TECHNICAL STAMP, CTA BUTTONS &amp; DISCIPLINE PILLS
                 </h3>
 
@@ -2668,7 +2619,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.stampTitle', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -2682,7 +2633,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.stampDescription', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -2699,7 +2650,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.primaryCtaText', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -2713,7 +2664,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.secondaryCtaText', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -2727,11 +2678,11 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.githubLabel', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Repository URL
                     </label>
                     <input
@@ -2740,7 +2691,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.githubUrl', e.target.value, true)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -2754,7 +2705,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         updateSiteField('hero.affiliation', e.target.value)
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -2762,7 +2713,7 @@ export default function AdminDashboard() {
                 {/* Dynamic Discipline Pills (Add / Remove + Per-Pill Translate Trigger) */}
                 <div className="pt-2 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block font-mono font-bold text-xs text-[#d8d2c7] uppercase">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase">
                       Discipline Pills Under Hero Summary (
                       {(draftContent.hero?.disciplines || []).length} Items)
                     </label>
@@ -2808,7 +2759,7 @@ export default function AdminDashboard() {
                           };
                         });
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#8c7355] text-[#181818] hover:bg-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ui-ink text-ui-paper hover:bg-ui-spot font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>+ Add Discipline Pill</span>
@@ -2819,7 +2770,7 @@ export default function AdminDashboard() {
                     {(draftContent.hero?.disciplines || []).map((pill, idx) => (
                       <div
                         key={idx}
-                        className="p-3 bg-[#141414] border border-[#3a3835] space-y-2"
+                        className="p-3 bg-ui-paper border border-ui-rule space-y-2"
                       >
                         {renderFieldLabel(
                           `Pill #${idx + 1} Label`,
@@ -2837,7 +2788,7 @@ export default function AdminDashboard() {
                                 true
                               )
                             }
-                            className="w-24 px-2 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-mono font-bold text-xs text-[#8c7355] outline-none"
+                            className="w-24 px-2 py-1.5 bg-ui-sheet border border-ui-rule font-mono font-bold text-xs text-ui-spot outline-none"
                           />
                           <input
                             type="text"
@@ -2849,7 +2800,7 @@ export default function AdminDashboard() {
                                 e.target.value
                               )
                             }
-                            className="flex-1 min-w-0 px-2 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-sans font-semibold text-xs text-[#fcfbf9] outline-none"
+                            className="flex-1 min-w-0 px-2 py-1.5 bg-ui-sheet border border-ui-rule font-sans font-semibold text-xs text-ui-ink outline-none"
                           />
                           <button
                             type="button"
@@ -2877,7 +2828,7 @@ export default function AdminDashboard() {
                               }));
                             }}
                             title="Remove Discipline Pill"
-                            className="p-1.5 bg-red-950/60 border border-red-800/80 text-red-300 hover:bg-red-800 hover:text-white transition-colors cursor-pointer shrink-0"
+                            className="p-1.5 bg-red-500/10 border border-red-500/40 text-ui-red-ink hover:bg-red-800 hover:text-white transition-colors cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2896,20 +2847,20 @@ export default function AdminDashboard() {
           {activeTab === 'about' && (
             <form
               onSubmit={(e) => handleSaveSiteSection(e, 'About & Metrics')}
-              className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-8 space-y-5 sm:space-y-8"
+              className="border border-ui-rule bg-ui-sheet p-4 sm:p-8 space-y-5 sm:space-y-8"
             >
-              <div className="pb-5 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pb-5 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     02 / SECTION: 01 / ABOUT ME
                   </span>
-                  <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                  <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                     Edit Biography &amp; Key Metrics
                   </h2>
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save About Section</span>
@@ -2923,7 +2874,7 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.about?.headingMain || ''}
  onChange={(e) => updateSiteField('about.headingMain', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
                 <div>
@@ -2932,7 +2883,7 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.about?.headingAccent || ''}
  onChange={(e) => updateSiteField('about.headingAccent', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
@@ -2943,7 +2894,7 @@ export default function AdminDashboard() {
                   rows={4}
                   value={draftContent.about?.paragraph1 || ''}
  onChange={(e) => updateSiteField('about.paragraph1', e.target.value)}
-                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                 />
               </div>
 
@@ -2953,7 +2904,7 @@ export default function AdminDashboard() {
                   rows={4}
                   value={draftContent.about?.paragraph2 || ''}
  onChange={(e) => updateSiteField('about.paragraph2', e.target.value)}
-                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                 />
               </div>
 
@@ -2963,7 +2914,7 @@ export default function AdminDashboard() {
                   type="text"
                   value={draftContent.about?.quote || ''}
  onChange={(e) => updateSiteField('about.quote', e.target.value)}
-                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                  className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                 />
               </div>
 
@@ -2974,7 +2925,7 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.about?.institution || ''}
  onChange={(e) => updateSiteField('about.institution', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
                 <div>
@@ -2983,20 +2934,20 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.about?.location || ''}
  onChange={(e) => updateSiteField('about.location', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
 
               {/* Dynamic Key Highlight Metrics (Add / Remove + GitHub Repo Sync) */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                    <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                       KEY HIGHLIGHTS &amp; METRICS CARDS (
                       {(draftContent.about?.metrics || []).length} CARDS)
                     </h3>
-                    <p className="font-sans font-medium text-xs text-[#d8d2c7]/80 mt-0.5">
+                    <p className="font-sans font-medium text-xs text-ui-soft mt-0.5">
                       Tambah/kurangi kartu metrik secara bebas. Kartu bertopik proyek dilengkapi tombol sinkronisasi repositori GitHub (`rtwone`).
                     </p>
                   </div>
@@ -3022,7 +2973,7 @@ export default function AdminDashboard() {
                         ];
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#8c7355] text-[#181818] hover:bg-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-ui-ink text-ui-paper hover:bg-ui-spot font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>+ Add Metric Card</span>
@@ -3041,12 +2992,12 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={idx}
-                        className="p-4 bg-[#141414] border border-[#3a3835] space-y-3 flex flex-col justify-between"
+                        className="p-4 bg-ui-paper border border-ui-rule space-y-3 flex flex-col justify-between"
                       >
                         <div className="space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#2c2c2c]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-ui-rule">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-xs text-[#8c7355]">
+                              <span className="font-mono font-bold text-xs text-ui-spot">
                                 CARD #{idx + 1}
                               </span>
                               <input
@@ -3066,7 +3017,7 @@ export default function AdminDashboard() {
                                     about: { ...prev.about, metrics: updated },
                                   }));
                                 }}
-                                className="w-16 px-2 py-0.5 bg-[#1f1f1f] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                                className="w-16 px-2 py-0.5 bg-ui-sheet border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                               />
                             </div>
 
@@ -3115,7 +3066,7 @@ export default function AdminDashboard() {
                                     }
                                   }}
                                   title="Sinkronkan nilai metrik ini dengan jumlah repositori publik GitHub @rtwone"
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#16a34a]/20 border border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a] hover:text-[#fcfbf9] font-mono font-bold text-[10px] uppercase tracking-wider transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-ui-green-ink text-ui-green-ink hover:bg-[#16a34a] hover:text-ui-ink font-mono font-bold text-[11px] uppercase tracking-wider transition-colors cursor-pointer"
                                 >
                                   <RefreshCw
                                     className={`w-3 h-3 ${
@@ -3136,7 +3087,7 @@ export default function AdminDashboard() {
                                   )
                                 }
                                 title="Hapus Metric Card ini"
-                                className="p-1.5 bg-red-950/60 border border-red-800/80 text-red-300 hover:bg-red-800 hover:text-white transition-colors cursor-pointer"
+                                className="p-1.5 bg-red-500/10 border border-red-500/40 text-ui-red-ink hover:bg-red-800 hover:text-white transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -3145,11 +3096,11 @@ export default function AdminDashboard() {
 
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="block font-mono font-bold text-[11px] text-[#d8d2c7] uppercase">
+                              <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase">
                                 Big Metric Value (e.g. 23, 3+ Years)
                               </label>
                               {isProjectMetric && (
-                                <span className="font-mono font-bold text-[10px] text-[#16a34a]">
+                                <span className="font-mono font-bold text-[11px] text-ui-green-ink">
                                   ● GitHub @rtwone ({githubRepoCount ?? 23}{' '}
                                   repos)
                                 </span>
@@ -3173,7 +3124,7 @@ export default function AdminDashboard() {
                                   about: { ...prev.about, metrics: updated },
                                 }));
                               }}
-                              className="w-full px-3 py-2 bg-[#1f1f1f] border border-[#3a3835] font-display font-bold text-base text-[#fcfbf9] outline-none"
+                              className="w-full px-3 py-2 bg-ui-sheet border border-ui-rule font-display font-bold text-base text-ui-ink outline-none"
                             />
                           </div>
 
@@ -3191,7 +3142,7 @@ export default function AdminDashboard() {
                                   e.target.value
                                 )
                               }
-                              className="w-full px-3 py-2 bg-[#1f1f1f] border border-[#3a3835] font-sans font-semibold text-xs text-[#fcfbf9] outline-none"
+                              className="w-full px-3 py-2 bg-ui-sheet border border-ui-rule font-sans font-semibold text-xs text-ui-ink outline-none"
                             />
                           </div>
 
@@ -3209,7 +3160,7 @@ export default function AdminDashboard() {
                                   e.target.value
                                 )
                               }
-                              className="w-full px-3 py-2 bg-[#1f1f1f] border border-[#3a3835] font-sans font-medium text-xs text-[#d8d2c7] outline-none"
+                              className="w-full px-3 py-2 bg-ui-sheet border border-ui-rule font-sans font-medium text-xs text-ui-soft outline-none"
                             />
                           </div>
                         </div>
@@ -3229,7 +3180,7 @@ export default function AdminDashboard() {
               {/* Section Heading Editor */}
               <form
                 onSubmit={(e) => handleSaveSiteSection(e, 'Projects Heading')}
-                className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-6"
+                className="border border-ui-rule bg-ui-sheet p-4 sm:p-6"
               >
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
@@ -3239,11 +3190,11 @@ export default function AdminDashboard() {
                         type="text"
                         value={draftContent.projectsSection?.headingMain || ''}
  onChange={(e) => updateSiteField('projectsSection.headingMain', e.target.value)}
-                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                      <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                         Projects Heading (Calligraphic Italic)
                       </label>
                       <input
@@ -3260,13 +3211,13 @@ export default function AdminDashboard() {
                             },
                           }))
                         }
-                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                       />
                     </div>
                   </div>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-[#8c7355] text-[#181818] font-mono font-bold text-xs uppercase hover:bg-[#fcfbf9] transition-colors cursor-pointer"
+                    className="px-5 py-2.5 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase hover:bg-ui-ink transition-colors cursor-pointer"
                   >
                     Save Heading
                   </button>
@@ -3274,27 +3225,27 @@ export default function AdminDashboard() {
               </form>
 
               {/* Projects List CRUD */}
-              <div className="border border-[#333333] bg-[#1f1f1f]">
-                <div className="p-4 sm:p-6 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border border-ui-rule bg-ui-sheet">
+                <div className="p-4 sm:p-6 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                    <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                       03 / TABLE: PUBLIC.PROJECTS
                     </span>
-                    <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                    <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                       Manage Portfolio Projects
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={openCreateProjectModal}
-                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>New Project</span>
                   </button>
                 </div>
 
-                <div className="divide-y divide-[#333333]">
+                <div className="divide-y divide-ui-rule">
                   {projects.map((proj, idx) => {
                     const techArray = Array.isArray(proj.tech_stack)
                       ? proj.tech_stack
@@ -3306,10 +3257,10 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={proj.id}
-                        className="p-4 sm:p-6 hover:bg-[#242424] transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4 sm:p-6"
+                        className="p-4 sm:p-6 hover:bg-ui-paper transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4 sm:p-6"
                       >
                         {/* 16:9 Thumbnail Preview in Admin List */}
-                        <div className="w-full md:w-48 aspect-video bg-[#141414] border border-[#3a3835] overflow-hidden shrink-0">
+                        <div className="w-full md:w-48 aspect-video bg-ui-paper border border-ui-rule overflow-hidden shrink-0">
                           {proj.image_url ? (
                             <img
                               src={proj.image_url}
@@ -3317,9 +3268,9 @@ export default function AdminDashboard() {
                               className="w-full h-full object-cover object-top"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center text-[#8c7355]">
+                            <div className="w-full h-full flex flex-col items-center justify-center text-ui-spot">
                               <ImageIcon className="w-5 h-5 mb-1" />
-                              <span className="font-mono font-bold text-[10px]">
+                              <span className="font-mono font-bold text-[11px]">
                                 NO 16:9 PHOTO
                               </span>
                             </div>
@@ -3328,10 +3279,10 @@ export default function AdminDashboard() {
 
                         <div className="space-y-2 flex-1">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="inline-flex items-center border border-[#3a3835] bg-[#141414]">
+                            <div className="inline-flex items-center border border-ui-rule bg-ui-paper">
                               <label
                                 htmlFor={`proj-order-${proj.id}`}
-                                className="px-2 py-0.5 font-mono font-bold text-[10px] text-[#8c7355] uppercase border-r border-[#3a3835]"
+                                className="px-2 py-0.5 font-mono font-bold text-[11px] text-ui-spot uppercase border-r border-ui-rule"
                               >
                                 Urutan
                               </label>
@@ -3342,7 +3293,7 @@ export default function AdminDashboard() {
                                   handleMoveProject(proj.id, Number(e.target.value))
                                 }
                                 title="Pilih urutan tampil projek ini"
-                                className="px-2 py-0.5 bg-[#141414] font-mono font-bold text-xs text-[#fcfbf9] outline-none cursor-pointer"
+                                className="px-2 py-0.5 bg-ui-paper font-mono font-bold text-xs text-ui-ink outline-none cursor-pointer"
                               >
                                 {projects.map((_, optIdx) => (
                                   <option key={optIdx + 1} value={optIdx + 1}>
@@ -3356,7 +3307,7 @@ export default function AdminDashboard() {
                                 onClick={() => handleMoveProject(proj.id, idx)}
                                 title="Naikkan urutan"
                                 aria-label="Naikkan urutan projek"
-                                className="px-1.5 py-0.5 border-l border-[#3a3835] text-[#d8d2c7] hover:text-[#fcfbf9] hover:bg-[#262626] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                className="px-1.5 py-0.5 border-l border-ui-rule text-ui-soft hover:text-ui-ink hover:bg-ui-paper disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -3366,34 +3317,34 @@ export default function AdminDashboard() {
                                 onClick={() => handleMoveProject(proj.id, idx + 2)}
                                 title="Turunkan urutan"
                                 aria-label="Turunkan urutan projek"
-                                className="px-1.5 py-0.5 border-l border-[#3a3835] text-[#d8d2c7] hover:text-[#fcfbf9] hover:bg-[#262626] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                className="px-1.5 py-0.5 border-l border-ui-rule text-ui-soft hover:text-ui-ink hover:bg-ui-paper disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
                             </div>
-                            <span className="px-2.5 py-0.5 bg-[#8c7355]/20 border border-[#8c7355] font-mono font-bold text-xs text-[#fcfbf9]">
+                            <span className="px-2.5 py-0.5 bg-ui-paper border border-ui-spot font-mono font-bold text-xs text-ui-ink">
                               {proj.category}
                             </span>
-                            <span className="font-mono font-bold text-xs text-[#d8d2c7]">
+                            <span className="font-mono font-bold text-xs text-ui-soft">
                               {proj.year}
                             </span>
                             {Array.isArray(proj.gallery_items) &&
                             proj.gallery_items.length > 0 ? (
-                              <span className="px-2 py-0.5 bg-[#16a34a]/20 border border-[#16a34a] font-mono font-bold text-xs text-[#16a34a]">
+                              <span className="px-2 py-0.5 bg-emerald-500/10 border border-ui-green-ink font-mono font-bold text-xs text-ui-green-ink">
                                 CAROUSEL: {proj.gallery_items.length} DESIGNS (.WEBP)
                               </span>
                             ) : (
-                              <span className="font-mono font-semibold text-xs text-[#16a34a]">
+                              <span className="font-mono font-semibold text-xs text-ui-green-ink">
                                 [16:9 WEBP PHOTO]
                               </span>
                             )}
                           </div>
 
-                          <h3 className="font-display font-bold text-base sm:text-xl text-[#fcfbf9]">
+                          <h3 className="font-display font-bold text-base sm:text-xl text-ui-ink">
                             {proj.title}
                           </h3>
 
-                          <p className="font-sans font-medium text-sm text-[#d8d2c7] leading-relaxed">
+                          <p className="font-sans font-medium text-sm text-ui-soft leading-relaxed">
                             {proj.description}
                           </p>
 
@@ -3401,7 +3352,7 @@ export default function AdminDashboard() {
                             {techArray.map((t) => (
                               <span
                                 key={t}
-                                className="px-2 py-0.5 bg-[#141414] border border-[#333333] font-mono font-bold text-[11px] text-[#d8d2c7]"
+                                className="px-2 py-0.5 bg-ui-paper border border-ui-rule font-mono font-bold text-[11px] text-ui-soft"
                               >
                                 {t}
                               </span>
@@ -3413,9 +3364,9 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => openEditProjectModal(proj)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#141414] border border-[#444444] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#fcfbf9] uppercase cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-ui-paper border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-ink uppercase cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-[#8c7355]" />
+                            <Edit3 className="w-3.5 h-3.5 text-ui-spot" />
                             <span>Edit</span>
                           </button>
 
@@ -3433,7 +3384,7 @@ export default function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteProjectId(null)}
-                                className="px-2.5 py-2 bg-[#333333] text-[#fcfbf9] font-mono font-bold text-xs uppercase cursor-pointer"
+                                className="px-2.5 py-2 bg-ui-sheet text-ui-ink font-mono font-bold text-xs uppercase cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -3442,7 +3393,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteProjectId(proj.id)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-950/50 border border-red-800 hover:bg-red-800 font-mono font-bold text-xs text-red-200 uppercase cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white font-mono font-bold text-xs text-ui-red-ink uppercase cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
@@ -3462,27 +3413,27 @@ export default function AdminDashboard() {
           ================================================================ */}
           {activeTab === 'experiences' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="border border-[#333333] bg-[#1f1f1f]">
-                <div className="p-4 sm:p-6 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border border-ui-rule bg-ui-sheet">
+                <div className="p-4 sm:p-6 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                    <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                       04 / TABLE: PUBLIC.EXPERIENCES
                     </span>
-                    <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                    <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                       Manage Career &amp; Education
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={openCreateExpModal}
-                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Experience</span>
                   </button>
                 </div>
 
-                <div className="divide-y divide-[#333333]">
+                <div className="divide-y divide-ui-rule">
                   {experiences.map((exp) => {
                     const bullets = Array.isArray(exp.description_bullets)
                       ? exp.description_bullets
@@ -3491,28 +3442,28 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={exp.id}
-                        className="p-4 sm:p-6 hover:bg-[#242424] transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4 sm:p-6"
+                        className="p-4 sm:p-6 hover:bg-ui-paper transition-colors flex flex-col md:flex-row md:items-start justify-between gap-4 sm:p-6"
                       >
                         <div className="space-y-2 flex-1">
                           <div className="flex items-center gap-2.5">
                             <span
                               className={`px-2.5 py-0.5 font-mono font-bold text-xs uppercase ${
                                 exp.type === 'education'
-                                  ? 'bg-blue-950 text-blue-300 border border-blue-700'
-                                  : 'bg-[#8c7355]/20 text-[#fcfbf9] border border-[#8c7355]'
+                                  ? 'bg-blue-500/10 text-ui-blue-ink border border-blue-700'
+                                  : 'bg-ui-paper text-ui-ink border border-ui-spot'
                               }`}
                             >
                               {exp.type === 'education' ? 'EDUCATION' : 'WORK'}
                             </span>
-                            <span className="font-mono font-bold text-xs text-[#d8d2c7]">
+                            <span className="font-mono font-bold text-xs text-ui-soft">
                               {exp.period}
                             </span>
                           </div>
 
-                          <h3 className="font-display font-bold text-base sm:text-xl text-[#fcfbf9]">
+                          <h3 className="font-display font-bold text-base sm:text-xl text-ui-ink">
                             {exp.role}
                           </h3>
-                          <div className="font-calligraphic font-bold italic text-base sm:text-xl text-[#8c7355]">
+                          <div className="font-calligraphic font-bold italic text-base sm:text-xl text-ui-spot">
                             {exp.company}
                           </div>
 
@@ -3521,14 +3472,14 @@ export default function AdminDashboard() {
                               {bullets.map((b, i) => (
                                 <li
                                   key={i}
-                                  className="font-sans font-medium text-sm text-[#d8d2c7]"
+                                  className="font-sans font-medium text-sm text-ui-soft"
                                 >
                                   • {b}
                                 </li>
                               ))}
                             </ul>
                           ) : (
-                            <div className="pt-1 flex items-center gap-2 text-xs font-mono text-[#8c7355]">
+                            <div className="pt-1 flex items-center gap-2 text-xs font-mono text-ui-spot">
                               <span>✦ {exp.sub_experiences.length} Sub-experiences terdaftar (bullets dikelola per sub-role)</span>
                             </div>
                           )}
@@ -3538,9 +3489,9 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => openEditExpModal(exp)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#141414] border border-[#444444] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#fcfbf9] uppercase cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-ui-paper border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-ink uppercase cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-[#8c7355]" />
+                            <Edit3 className="w-3.5 h-3.5 text-ui-spot" />
                             <span>Edit</span>
                           </button>
 
@@ -3556,7 +3507,7 @@ export default function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteExpId(null)}
-                                className="px-2.5 py-2 bg-[#333333] text-[#fcfbf9] font-mono font-bold text-xs uppercase cursor-pointer"
+                                className="px-2.5 py-2 bg-ui-sheet text-ui-ink font-mono font-bold text-xs uppercase cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -3565,7 +3516,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteExpId(exp.id)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-950/50 border border-red-800 hover:bg-red-800 font-mono font-bold text-xs text-red-200 uppercase cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white font-mono font-bold text-xs text-ui-red-ink uppercase cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
@@ -3583,20 +3534,20 @@ export default function AdminDashboard() {
                 onSubmit={(e) =>
                   handleSaveSiteSection(e, 'Core Competency Pillars')
                 }
-                className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-6 space-y-4"
+                className="border border-ui-rule bg-ui-sheet p-4 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between pb-3 border-b border-[#333333]">
+                <div className="flex items-center justify-between pb-3 border-b border-ui-rule">
                   <div>
-                    <span className="font-mono font-bold text-xs text-[#8c7355] uppercase">
+                    <span className="font-mono font-bold text-xs text-ui-spot uppercase">
                       RIGHT COLUMN // 03 CORE COMPETENCY PILLARS
                     </span>
-                    <h3 className="font-display font-bold text-base sm:text-xl text-[#fcfbf9]">
+                    <h3 className="font-display font-bold text-base sm:text-xl text-ui-ink">
                       Edit Pilar Keahlian Utama
                     </h3>
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Save Pillars</span>
@@ -3608,11 +3559,11 @@ export default function AdminDashboard() {
                     (comp, idx) => (
                       <div
                         key={idx}
-                        className="p-4 bg-[#141414] border border-[#3a3835] space-y-2.5"
+                        className="p-4 bg-ui-paper border border-ui-rule space-y-2.5"
                       >
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                           <div>
-                            <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                            <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                               Code
                             </label>
                             <input
@@ -3635,7 +3586,7 @@ export default function AdminDashboard() {
                                   },
                                 }));
                               }}
-                              className="w-full px-3 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-mono font-bold text-xs text-[#8c7355] outline-none"
+                              className="w-full px-3 py-1.5 bg-ui-sheet border border-ui-rule font-mono font-bold text-xs text-ui-spot outline-none"
                             />
                           </div>
                           <div className="sm:col-span-3">
@@ -3652,7 +3603,7 @@ export default function AdminDashboard() {
                                   e.target.value
                                 )
                               }
-                              className="w-full px-3 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-sans font-bold text-sm text-[#fcfbf9] outline-none"
+                              className="w-full px-3 py-1.5 bg-ui-sheet border border-ui-rule font-sans font-bold text-sm text-ui-ink outline-none"
                             />
                           </div>
                         </div>
@@ -3670,7 +3621,7 @@ export default function AdminDashboard() {
                                 e.target.value
                               )
                             }
-                            className="w-full px-3 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-sans font-medium text-xs text-[#d8d2c7] outline-none"
+                            className="w-full px-3 py-1.5 bg-ui-sheet border border-ui-rule font-sans font-medium text-xs text-ui-soft outline-none"
                           />
                         </div>
                       </div>
@@ -3691,20 +3642,20 @@ export default function AdminDashboard() {
                 onSubmit={(e) =>
                   handleSaveSiteSection(e, 'Skills Heading & Descriptions')
                 }
-                className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-6 space-y-4"
+                className="border border-ui-rule bg-ui-sheet p-4 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between pb-3 border-b border-[#333333]">
+                <div className="flex items-center justify-between pb-3 border-b border-ui-rule">
                   <div>
-                    <span className="font-mono font-bold text-xs text-[#8c7355] uppercase">
+                    <span className="font-mono font-bold text-xs text-ui-spot uppercase">
                       02 / SKILLS SECTION HEADINGS &amp; DESCRIPTIONS
                     </span>
-                    <h3 className="font-display font-bold text-base sm:text-xl text-[#fcfbf9]">
+                    <h3 className="font-display font-bold text-base sm:text-xl text-ui-ink">
                       Edit Judul &amp; Deskripsi Kategori Skill
                     </h3>
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Save Texts</span>
@@ -3718,7 +3669,7 @@ export default function AdminDashboard() {
                       type="text"
                       value={draftContent.skillsSection?.headingMain || ''}
  onChange={(e) => updateSiteField('skillsSection.headingMain', e.target.value)}
-                      className="w-full px-3.5 py-2 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3.5 py-2 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -3727,7 +3678,7 @@ export default function AdminDashboard() {
                       type="text"
                       value={draftContent.skillsSection?.headingAccent || ''}
  onChange={(e) => updateSiteField('skillsSection.headingAccent', e.target.value)}
-                      className="w-full px-3.5 py-2 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3.5 py-2 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -3739,7 +3690,7 @@ export default function AdminDashboard() {
                       rows={2}
                       value={draftContent.skillsSection?.cat1Desc || ''}
  onChange={(e) => updateSiteField('skillsSection.cat1Desc', e.target.value)}
-                      className="w-full px-3 py-2 bg-[#141414] border border-[#3a3835] font-sans font-medium text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 bg-ui-paper border border-ui-rule font-sans font-medium text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -3748,7 +3699,7 @@ export default function AdminDashboard() {
                       rows={2}
                       value={draftContent.skillsSection?.cat2Desc || ''}
  onChange={(e) => updateSiteField('skillsSection.cat2Desc', e.target.value)}
-                      className="w-full px-3 py-2 bg-[#141414] border border-[#3a3835] font-sans font-medium text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 bg-ui-paper border border-ui-rule font-sans font-medium text-xs text-ui-ink outline-none"
                     />
                   </div>
                   <div>
@@ -3757,18 +3708,18 @@ export default function AdminDashboard() {
                       rows={2}
                       value={draftContent.skillsSection?.cat3Desc || ''}
  onChange={(e) => updateSiteField('skillsSection.cat3Desc', e.target.value)}
-                      className="w-full px-3 py-2 bg-[#141414] border border-[#3a3835] font-sans font-medium text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 bg-ui-paper border border-ui-rule font-sans font-medium text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
               </form>
 
               {/* Add Skill Form */}
-              <div className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-6">
-                <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+              <div className="border border-ui-rule bg-ui-sheet p-4 sm:p-6">
+                <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   05 / TABLE: PUBLIC.SKILLS
                 </span>
-                <h2 className="font-display font-bold text-lg sm:text-2xl text-[#fcfbf9] mt-1 mb-5">
+                <h2 className="font-display font-bold text-lg sm:text-2xl text-ui-ink mt-1 mb-5">
                   Add Technical Competency
                 </h2>
 
@@ -3777,7 +3728,7 @@ export default function AdminDashboard() {
                   className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end"
                 >
                   <div className="sm:col-span-5">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-2">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-2">
                       Category
                     </label>
                     <select
@@ -3788,7 +3739,7 @@ export default function AdminDashboard() {
                           category: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     >
                       {SKILL_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -3799,7 +3750,7 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-2">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-2">
                       Skill / Tool Name *
                     </label>
                     <input
@@ -3813,14 +3764,14 @@ export default function AdminDashboard() {
                         }))
                       }
                       placeholder="e.g. Docker, PostgreSQL, Redis"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
 
                   <div className="sm:col-span-3">
                     <button
                       type="submit"
-                      className="w-full py-2.5 px-4 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2.5 px-4 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Skill</span>
@@ -3838,13 +3789,13 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={category}
-                      className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-6"
+                      className="border border-ui-rule bg-ui-sheet p-4 sm:p-6"
                     >
-                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#333333]">
-                        <h3 className="font-display font-bold text-base sm:text-xl text-[#fcfbf9]">
+                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-ui-rule">
+                        <h3 className="font-display font-bold text-base sm:text-xl text-ui-ink">
                           {category}
                         </h3>
-                        <span className="font-mono font-bold text-xs text-[#8c7355]">
+                        <span className="font-mono font-bold text-xs text-ui-spot">
                           {catSkills.length} ITEMS
                         </span>
                       </div>
@@ -3853,14 +3804,14 @@ export default function AdminDashboard() {
                         {catSkills.map((sk) => (
                           <div
                             key={sk.id}
-                            className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9]"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink"
                           >
                             <span>{sk.name}</span>
                             <button
                               type="button"
                               onClick={() => handleRemoveSkill(sk.id, sk.name)}
                               aria-label={`Remove ${sk.name}`}
-                              className="text-[#8c7355] hover:text-red-400 transition-colors cursor-pointer"
+                              className="text-ui-spot hover:text-ui-red-ink transition-colors cursor-pointer"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -3882,20 +3833,20 @@ export default function AdminDashboard() {
               onSubmit={(e) =>
                 handleSaveSiteSection(e, 'Contact, Socials & Footer')
               }
-              className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-8 space-y-5 sm:space-y-8"
+              className="border border-ui-rule bg-ui-sheet p-4 sm:p-8 space-y-5 sm:space-y-8"
             >
-              <div className="pb-5 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pb-5 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     06 / SECTION: 05 / GET IN TOUCH &amp; FOOTER
                   </span>
-                  <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                  <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                     Edit Contact, Socials &amp; Footer
                   </h2>
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Contact &amp; Footer</span>
@@ -3909,7 +3860,7 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.contact?.headingMain || ''}
  onChange={(e) => updateSiteField('contact.headingMain', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
                 <div>
@@ -3918,14 +3869,14 @@ export default function AdminDashboard() {
                     type="text"
                     value={draftContent.contact?.headingAccent || ''}
  onChange={(e) => updateSiteField('contact.headingAccent', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                 <div className="sm:col-span-5">
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                     Direct Email (Copy Email Box)
                   </label>
                   <input
@@ -3937,7 +3888,7 @@ export default function AdminDashboard() {
                         contact: { ...prev.contact, email: e.target.value },
                       }))
                     }
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-sm text-ui-ink outline-none"
                   />
                 </div>
                 <div className="sm:col-span-7">
@@ -3946,15 +3897,15 @@ export default function AdminDashboard() {
                     rows={2}
                     value={draftContent.contact?.description || ''}
  onChange={(e) => updateSiteField('contact.description', e.target.value)}
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
 
               {/* Social Links Directory Editor */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     SOCIAL MEDIA DIRECTORY LINKS
                   </h3>
                   <button
@@ -3981,7 +3932,7 @@ export default function AdminDashboard() {
                         },
                       }));
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#141414] border border-[#8c7355] font-mono font-bold text-xs text-[#fcfbf9] hover:bg-[#8c7355] hover:text-[#181818] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-ui-paper border border-ui-spot font-mono font-bold text-xs text-ui-ink hover:bg-ui-ink hover:text-ui-paper cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Social Link</span>
@@ -3992,10 +3943,10 @@ export default function AdminDashboard() {
                   {(draftContent.contact?.socials || []).map((soc, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-[#141414] border border-[#3a3835] grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                      className="p-3.5 bg-ui-paper border border-ui-rule grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
                     >
                       <div className="sm:col-span-3">
-                        <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                        <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                           Platform Name
                         </label>
                         <input
@@ -4014,12 +3965,12 @@ export default function AdminDashboard() {
                               contact: { ...prev.contact, socials: updated },
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-sans font-bold text-xs text-[#fcfbf9] outline-none"
+                          className="w-full px-2.5 py-1.5 bg-ui-sheet border border-ui-rule font-sans font-bold text-xs text-ui-ink outline-none"
                         />
                       </div>
 
                       <div className="sm:col-span-4">
-                        <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                        <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                           Handle / Label
                         </label>
                         <input
@@ -4038,12 +3989,12 @@ export default function AdminDashboard() {
                               contact: { ...prev.contact, socials: updated },
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                          className="w-full px-2.5 py-1.5 bg-ui-sheet border border-ui-rule font-mono font-semibold text-xs text-ui-ink outline-none"
                         />
                       </div>
 
                       <div className="sm:col-span-4">
-                        <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                        <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                           Destination URL
                         </label>
                         <input
@@ -4062,7 +4013,7 @@ export default function AdminDashboard() {
                               contact: { ...prev.contact, socials: updated },
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                          className="w-full px-2.5 py-1.5 bg-ui-sheet border border-ui-rule font-mono font-semibold text-xs text-ui-ink outline-none"
                         />
                       </div>
 
@@ -4078,7 +4029,7 @@ export default function AdminDashboard() {
                               contact: { ...prev.contact, socials: updated },
                             }));
                           }}
-                          className="p-2 bg-red-950/60 border border-red-800 text-red-200 hover:bg-red-800 cursor-pointer"
+                          className="p-2 bg-red-500/10 border border-red-500/40 text-ui-red-ink hover:bg-red-800 hover:text-white cursor-pointer"
                           title="Remove Social Link"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -4090,14 +4041,14 @@ export default function AdminDashboard() {
               </div>
 
               {/* Project Subject / Inquiry Types Dropdown Editor */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                    <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                       CONTACT FORM SUBJECT / PROJECT TYPES (
                       {(draftContent.contact?.projectTypes || []).length} OPTIONS)
                     </h3>
-                    <p className="font-sans font-medium text-xs text-[#d8d2c7]/80 mt-0.5">
+                    <p className="font-sans font-medium text-xs text-ui-soft mt-0.5">
                       Kelola daftar pilihan dropdown &ldquo;03. Subjek / Jenis Proyek&rdquo; pada formulir kontak.
                     </p>
                   </div>
@@ -4115,7 +4066,7 @@ export default function AdminDashboard() {
                         ];
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#8c7355] text-[#181818] hover:bg-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ui-ink text-ui-paper hover:bg-ui-spot font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>+ Add Subject Option</span>
@@ -4130,9 +4081,9 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={idx}
-                          className="flex items-center gap-2 p-2.5 bg-[#141414] border border-[#3a3835]"
+                          className="flex items-center gap-2 p-2.5 bg-ui-paper border border-ui-rule"
                         >
-                          <span className="font-mono font-bold text-xs text-[#8c7355] px-1.5">
+                          <span className="font-mono font-bold text-xs text-ui-spot px-1.5">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <div className="flex-1 min-w-0 space-y-1">
@@ -4154,7 +4105,7 @@ export default function AdminDashboard() {
                                   e.target.value
                                 );
                               }}
-                              className="w-full px-3 py-1.5 bg-[#1f1f1f] border border-[#3a3835] font-sans font-semibold text-xs text-[#fcfbf9] outline-none"
+                              className="w-full px-3 py-1.5 bg-ui-sheet border border-ui-rule font-sans font-semibold text-xs text-ui-ink outline-none"
                             />
                           </div>
                           <button
@@ -4164,7 +4115,7 @@ export default function AdminDashboard() {
                                 list.filter((_, i) => i !== idx)
                               )
                             }
-                            className="p-1.5 bg-red-950/60 border border-red-800 text-red-200 hover:bg-red-800 cursor-pointer shrink-0"
+                            className="p-1.5 bg-red-500/10 border border-red-500/40 text-ui-red-ink hover:bg-red-800 hover:text-white cursor-pointer shrink-0"
                             title="Hapus Opsi Subjek"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -4177,8 +4128,8 @@ export default function AdminDashboard() {
               </div>
 
               {/* Footer Texts */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   FOOTER TEXTS
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -4188,7 +4139,7 @@ export default function AdminDashboard() {
                       type="text"
                       value={draftContent.footer?.copyright || ''}
  onChange={(e) => updateSiteField('footer.copyright', e.target.value)}
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
@@ -4201,23 +4152,23 @@ export default function AdminDashboard() {
           ================================================================ */}
           {activeTab === 'shortlinks' && (
             <div className="space-y-4 sm:space-y-6">
-              <div className="border border-[#333333] bg-[#1f1f1f]">
-                <div className="p-4 sm:p-8 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border border-ui-rule bg-ui-sheet">
+                <div className="p-4 sm:p-8 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                    <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                       07 / DYNAMIC URL SHORTLINKS
                     </span>
-                    <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                    <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                       Shortlinks Manager
                     </h2>
-                    <p className="text-xs text-[#8c857b] font-medium mt-1">
+                    <p className="text-xs text-ui-soft font-medium mt-1">
                       Buat tautan pendek khusus (misal: <code>/kuesioner</code>, <code>/cv</code>, <code>/wa</code>) yang otomatis mengarahkan pengunjung ke URL tujuan.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={openCreateShortlinkModal}
-                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Create Shortlink</span>
@@ -4226,18 +4177,18 @@ export default function AdminDashboard() {
 
                 {(!draftContent.shortlinks || draftContent.shortlinks.length === 0) ? (
                   <div className="p-8 sm:p-12 text-center">
-                    <Link2 className="w-8 h-8 text-[#8c7355] mx-auto mb-2 opacity-60" />
-                    <p className="font-mono text-xs text-[#d8d2c7]">Belum ada shortlink yang dibuat.</p>
+                    <Link2 className="w-8 h-8 text-ui-spot mx-auto mb-2 opacity-60" />
+                    <p className="font-mono text-xs text-ui-soft">Belum ada shortlink yang dibuat.</p>
                     <button
                       type="button"
                       onClick={openCreateShortlinkModal}
-                      className="mt-4 px-4 py-2 bg-[#141414] border border-[#8c7355] text-[#fcfbf9] font-mono font-bold text-xs uppercase cursor-pointer hover:bg-[#8c7355] hover:text-[#181818]"
+                      className="mt-4 px-4 py-2 bg-ui-paper border border-ui-spot text-ui-ink font-mono font-bold text-xs uppercase cursor-pointer hover:bg-ui-ink hover:text-ui-paper"
                     >
                       + Buat Shortlink Pertama
                     </button>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#333333]">
+                  <div className="divide-y divide-ui-rule">
                     {draftContent.shortlinks.map((s) => {
                       const origin = window.location.origin;
                       const fullShortUrl = `${origin}/${s.slug}`;
@@ -4245,34 +4196,34 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={s.id}
-                          className="p-4 sm:p-6 hover:bg-[#242424] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                          className="p-4 sm:p-6 hover:bg-ui-paper transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                         >
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`px-2 py-0.5 font-mono font-bold text-[10px] uppercase border ${
+                                className={`px-2 py-0.5 font-mono font-bold text-[11px] uppercase border ${
                                   s.is_active !== false
-                                    ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700'
-                                    : 'bg-neutral-800 text-neutral-400 border-neutral-700'
+                                    ? 'bg-emerald-500/10 text-ui-green-ink border-emerald-700'
+                                    : 'bg-ui-sheet text-ui-soft border-ui-rule'
                                 }`}
                               >
                                 {s.is_active !== false ? 'Active' : 'Disabled'}
                               </span>
-                              <span className="font-sans font-bold text-base text-[#fcfbf9]">
+                              <span className="font-sans font-bold text-base text-ui-ink">
                                 {s.label || s.slug}
                               </span>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                              <span className="font-mono font-bold text-xs text-[#8c7355]">
+                              <span className="font-mono font-bold text-xs text-ui-spot">
                                 /{s.slug}
                               </span>
-                              <span className="text-[#555] text-xs">→</span>
+                              <span className="text-ui-soft text-xs">→</span>
                               <a
                                 href={s.target_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-mono text-xs text-[#d8d2c7] hover:text-[#8c7355] truncate max-w-[280px] sm:max-w-md inline-flex items-center gap-1"
+                                className="font-mono text-xs text-ui-soft hover:text-ui-spot truncate max-w-[280px] sm:max-w-md inline-flex items-center gap-1"
                                 title={s.target_url}
                               >
                                 <span>{s.target_url}</span>
@@ -4280,8 +4231,8 @@ export default function AdminDashboard() {
                               </a>
                             </div>
 
-                            <div className="flex items-center gap-3 text-[11px] font-mono text-[#8c857b] pt-1">
-                              <span>Total Klik: <strong className="text-[#fcfbf9]">{s.clicks || 0}</strong></span>
+                            <div className="flex items-center gap-3 text-[11px] font-mono text-ui-soft pt-1">
+                              <span>Total Klik: <strong className="text-ui-ink">{s.clicks || 0}</strong></span>
                               {s.created_at && (
                                 <span>• Dibuat: {new Date(s.created_at).toLocaleDateString('id-ID')}</span>
                               )}
@@ -4292,17 +4243,17 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => copyShortlinkUrl(s.slug)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141414] border border-[#444444] hover:border-[#8c7355] font-mono font-bold text-xs text-[#fcfbf9] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ui-paper border border-ui-rule hover:border-ui-spot font-mono font-bold text-xs text-ui-ink cursor-pointer"
                               title="Salin Tautan Lengkap"
                             >
-                              <Copy className="w-3.5 h-3.5 text-[#8c7355]" />
+                              <Copy className="w-3.5 h-3.5 text-ui-spot" />
                               <span>Copy Link</span>
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleToggleShortlinkActive(s.id, s.is_active !== false)}
-                              className="px-3 py-1.5 bg-[#141414] border border-[#444444] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#d8d2c7] cursor-pointer"
+                              className="px-3 py-1.5 bg-ui-paper border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-soft cursor-pointer"
                               title="Aktifkan atau Nonaktifkan Shortlink"
                             >
                               {s.is_active !== false ? 'Disable' : 'Enable'}
@@ -4311,7 +4262,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => openEditShortlinkModal(s)}
-                              className="p-2 bg-[#141414] border border-[#444444] hover:border-[#8c7355] text-[#8c7355] cursor-pointer"
+                              className="p-2 bg-ui-paper border border-ui-rule hover:border-ui-spot text-ui-spot cursor-pointer"
                               title="Edit Shortlink"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -4329,7 +4280,7 @@ export default function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteShortlinkId(null)}
-                                  className="px-2 py-1.5 bg-[#333333] text-[#fcfbf9] font-mono font-bold text-xs uppercase cursor-pointer"
+                                  className="px-2 py-1.5 bg-ui-sheet text-ui-ink font-mono font-bold text-xs uppercase cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -4338,7 +4289,7 @@ export default function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteShortlinkId(s.id)}
-                                className="p-2 bg-red-950/60 border border-red-800 hover:bg-red-800 text-red-200 cursor-pointer"
+                                className="p-2 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white text-ui-red-ink cursor-pointer"
                                 title="Hapus Shortlink"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -4360,20 +4311,20 @@ export default function AdminDashboard() {
           {activeTab === 'seo' && (
             <form
               onSubmit={(e) => handleSaveSiteSection(e, 'SEO & Social Share')}
-              className="border border-[#333333] bg-[#1f1f1f] p-4 sm:p-8 space-y-5 sm:space-y-8"
+              className="border border-ui-rule bg-ui-sheet p-4 sm:p-8 space-y-5 sm:space-y-8"
             >
-              <div className="pb-5 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="pb-5 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     07 / SECTION: SEO &amp; OPENGRAPH METADATA
                   </span>
-                  <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                  <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                     SEO &amp; Social Share Configuration
                   </h2>
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#8c7355] hover:text-[#fcfbf9] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 w-full sm:w-auto justify-center px-4 py-2 sm:px-6 sm:py-3 bg-ui-ink text-ui-paper font-mono font-bold text-xs uppercase tracking-wider hover:bg-ui-spot hover:text-ui-paper transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save SEO Settings</span>
@@ -4382,7 +4333,7 @@ export default function AdminDashboard() {
 
               {/* A. Bilingual SEO Title & Description */}
               <div className="space-y-4">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   A. DUAL-LANGUAGE SEO TITLE &amp; DESCRIPTION ({language.toUpperCase()})
                 </h3>
 
@@ -4398,7 +4349,7 @@ export default function AdminDashboard() {
                       updateSiteField('seo.metaTitle', e.target.value)
                     }
                     placeholder="Irfan Hariyanto — Software Engineer & Visual Designer"
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
 
@@ -4417,10 +4368,10 @@ export default function AdminDashboard() {
                         <span
                           className={`font-mono font-bold text-[11px] mb-1.5 ${
                             isIdeal
-                              ? 'text-[#16a34a]'
+                              ? 'text-ui-green-ink'
                               : len > 160
-                              ? 'text-amber-400'
-                              : 'text-[#d8d2c7]/70'
+                              ? 'text-ui-amber-ink'
+                              : 'text-ui-soft'
                           }`}
                         >
                           {len} / 160 chars {isIdeal ? '(IDEAL)' : '(Ideal: 150–160)'}
@@ -4435,19 +4386,19 @@ export default function AdminDashboard() {
                       updateSiteField('seo.metaDescription', e.target.value)
                     }
                     placeholder="Deskripsi singkat portofolio untuk snippet Google Search & kartu sosial media..."
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-medium text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-medium text-sm text-ui-ink outline-none"
                   />
                 </div>
               </div>
 
               {/* B. Shared SEO Settings (Keywords, Canonical URL, Theme Color) */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   B. KEYWORDS, CANONICAL DOMAIN &amp; THEME COLOR
                 </h3>
 
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                     Meta Keywords (Comma-separated)
                   </label>
                   <input
@@ -4457,13 +4408,13 @@ export default function AdminDashboard() {
                       updateSiteField('seo.metaKeywords', e.target.value, true)
                     }
                     placeholder="Irfan Hariyanto, Software Engineer, Visual Designer, ..."
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-semibold text-xs text-ui-ink outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                   <div className="sm:col-span-8">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Canonical URL (Primary Live Domain)
                     </label>
                     <input
@@ -4473,31 +4424,31 @@ export default function AdminDashboard() {
                         updateSiteField('seo.canonicalUrl', e.target.value, true)
                       }
                       placeholder="https://irfanhariyanto.com"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Browser Theme Color
                     </label>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
-                        value={draftContent.seo?.themeColor || '#f7f5f0'}
+                        value={draftContent.seo?.themeColor || '#f5f7fa'}
                         onChange={(e) =>
                           updateSiteField('seo.themeColor', e.target.value, true)
                         }
-                        className="h-10 w-12 bg-[#141414] border border-[#3a3835] cursor-pointer p-0.5"
+                        className="h-10 w-12 bg-ui-paper border border-ui-rule cursor-pointer p-0.5"
                       />
                       <input
                         type="text"
-                        value={draftContent.seo?.themeColor || '#f7f5f0'}
+                        value={draftContent.seo?.themeColor || '#f5f7fa'}
                         onChange={(e) =>
                           updateSiteField('seo.themeColor', e.target.value, true)
                         }
                         placeholder="#f7f5f0"
-                        className="flex-1 px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                        className="flex-1 px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-ink outline-none"
                       />
                     </div>
                   </div>
@@ -4505,18 +4456,18 @@ export default function AdminDashboard() {
               </div>
 
               {/* C. OpenGraph Image Upload & Live Social Card Preview */}
-              <div className="pt-6 border-t border-[#333333] space-y-4">
-                <h3 className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+              <div className="pt-6 border-t border-ui-rule space-y-4">
+                <h3 className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                   C. OPENGRAPH IMAGE (1200×630) &amp; SOCIAL SHARE PREVIEW
                 </h3>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:p-6 items-start">
                   <div className="lg:col-span-6 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <label className="block font-mono font-bold text-xs text-[#d8d2c7] uppercase">
+                      <label className="block font-mono font-bold text-xs text-ui-soft uppercase">
                         OG Image URL or Upload (Auto 1200 × 630 WebP)
                       </label>
-                      <span className="font-mono text-[10px] text-[#8c7355]">
+                      <span className="font-mono text-[11px] text-ui-spot">
                         STANDARD RATIO 1.91:1
                       </span>
                     </div>
@@ -4527,12 +4478,12 @@ export default function AdminDashboard() {
                         updateSiteField('seo.ogImageUrl', e.target.value, true)
                       }
                       placeholder="https://.../og-cover.webp atau klik tombol upload di bawah"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-semibold text-xs text-ui-ink outline-none"
                     />
 
                     <div className="flex flex-wrap items-center gap-2">
                       {/* Tombol Crop & Upload (Interaktif dengan rasio 1200x630) */}
-                      <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#8c7355] hover:bg-[#fcfbf9] text-[#181818] font-mono font-bold text-xs uppercase cursor-pointer transition-colors shadow-sm">
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-ui-ink hover:bg-ui-spot text-ui-paper font-mono font-bold text-xs uppercase cursor-pointer transition-colors shadow-sm">
                         <Crop className="w-3.5 h-3.5" />
                         <span>
                           {uploadingImage ? 'Memproses 1200×630 WebP...' : 'Pilih & Crop Foto (1200×630)'}
@@ -4558,8 +4509,8 @@ export default function AdminDashboard() {
                       </label>
 
                       {/* Tombol Cepat: Auto-Fit Langsung */}
-                      <label className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#141414] border border-[#3a3835] hover:border-[#8c7355] font-mono font-bold text-xs text-[#d8d2c7] hover:text-[#fcfbf9] uppercase cursor-pointer transition-colors">
-                        <Upload className="w-3.5 h-3.5 text-[#8c7355]" />
+                      <label className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-ui-paper border border-ui-rule hover:border-ui-spot font-mono font-bold text-xs text-ui-soft hover:text-ui-ink uppercase cursor-pointer transition-colors">
+                        <Upload className="w-3.5 h-3.5 text-ui-spot" />
                         <span>Auto-Fit (Crop Tengah)</span>
                         <input
                           type="file"
@@ -4596,25 +4547,25 @@ export default function AdminDashboard() {
                           onClick={() =>
                             updateSiteField('seo.ogImageUrl', '', true)
                           }
-                          className="px-3 py-2.5 bg-red-950/50 border border-red-800 text-red-200 font-mono font-bold text-xs uppercase cursor-pointer hover:bg-red-900 transition-colors"
+                          className="px-3 py-2.5 bg-red-500/10 border border-red-500/40 text-ui-red-ink font-mono font-bold text-xs uppercase cursor-pointer hover:bg-red-800 hover:text-white transition-colors"
                         >
                           Clear Image
                         </button>
                       )}
                     </div>
 
-                    <p className="text-[11px] font-sans text-neutral-400 leading-relaxed">
+                    <p className="text-[11px] font-sans text-ui-soft leading-relaxed">
                       💡 Klik <strong>&quot;Pilih &amp; Crop Foto&quot;</strong> untuk mengatur zoom, rotasi, dan posisi pemotongan foto secara manual sebelum diunggah. Output akhir selalu dipotong presisi berdimensi <strong>1200 × 630 px (.webp)</strong> agar kartu pratinjau tampil tajam &amp; pas di WhatsApp, LinkedIn, dan X.
                     </p>
                   </div>
 
                   {/* Simulated Social Share Card (WhatsApp / LinkedIn / X) */}
                   <div className="lg:col-span-6">
-                    <div className="font-mono font-bold text-[10px] text-[#8c7355] uppercase tracking-wider mb-2">
+                    <div className="font-mono font-bold text-[11px] text-ui-spot uppercase tracking-wider mb-2">
                       LIVE CARD PREVIEW (WHATSAPP / LINKEDIN / X)
                     </div>
-                    <div className="border border-[#3a3835] bg-[#141414] overflow-hidden">
-                      <div className="aspect-[1200/630] bg-[#1a1815] border-b border-[#333333] flex items-center justify-center overflow-hidden">
+                    <div className="border border-ui-rule bg-ui-paper overflow-hidden">
+                      <div className="aspect-[1200/630] bg-ui-paper border-b border-ui-rule flex items-center justify-center overflow-hidden">
                         {draftContent.seo?.ogImageUrl ? (
                           <img
                             src={draftContent.seo.ogImageUrl}
@@ -4622,7 +4573,7 @@ export default function AdminDashboard() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="text-center p-4 text-[#8c7355]">
+                          <div className="text-center p-4 text-ui-spot">
                             <ImageIcon className="w-7 h-7 mx-auto mb-1.5 opacity-70" />
                             <div className="font-mono font-bold text-xs">
                               NO OG IMAGE SET (1200 × 630 PX)
@@ -4631,17 +4582,17 @@ export default function AdminDashboard() {
                         )}
                       </div>
                       <div className="p-4 space-y-1">
-                        <div className="font-mono font-semibold text-[11px] text-[#8c7355] truncate uppercase">
+                        <div className="font-mono font-semibold text-[11px] text-ui-spot truncate uppercase">
                           {(
                             draftContent.seo?.canonicalUrl ||
                             window.location.origin
                           ).replace(/^https?:\/\//, '')}
                         </div>
-                        <div className="font-sans font-bold text-sm text-[#fcfbf9] line-clamp-1">
+                        <div className="font-sans font-bold text-sm text-ui-ink line-clamp-1">
                           {draftContent.seo?.metaTitle ||
                             'Irfan Hariyanto — Software Engineer & Visual Designer'}
                         </div>
-                        <div className="font-sans font-medium text-xs text-[#d8d2c7]/80 line-clamp-2">
+                        <div className="font-sans font-medium text-xs text-ui-soft line-clamp-2">
                           {draftContent.seo?.metaDescription ||
                             'No meta description configured.'}
                         </div>
@@ -4657,54 +4608,54 @@ export default function AdminDashboard() {
               TAB 8: INBOX MESSAGES
           ================================================================ */}
           {activeTab === 'messages' && (
-            <div className="border border-[#333333] bg-[#1f1f1f]">
-              <div className="p-4 sm:p-6 border-b border-[#333333] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="border border-ui-rule bg-ui-sheet">
+              <div className="p-4 sm:p-6 border-b border-ui-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase tracking-wider">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase tracking-wider">
                     08 / TABLE: PUBLIC.MESSAGES
                   </span>
-                  <h2 className="font-display font-bold text-lg sm:text-3xl text-[#fcfbf9] mt-1">
+                  <h2 className="font-display font-bold text-lg sm:text-3xl text-ui-ink mt-1">
                     Contact Form Inbox ({messages.length})
                   </h2>
                 </div>
-                <span className="font-mono font-bold text-xs text-[#16a34a]">
+                <span className="font-mono font-bold text-xs text-ui-green-ink">
                   {unreadCount} UNREAD MESSAGES
                 </span>
               </div>
 
               {messages.length === 0 ? (
-                <div className="p-12 text-center font-mono font-bold text-sm text-[#d8d2c7]">
+                <div className="p-12 text-center font-mono font-bold text-sm text-ui-soft">
                   Belum ada pesan masuk di tabel messages.
                 </div>
               ) : (
-                <div className="divide-y divide-[#333333]">
+                <div className="divide-y divide-ui-rule">
                   {messages.map((msg) => (
                     <div
                       key={msg.id}
                       className={`p-4 sm:p-6 transition-colors ${
-                        msg.is_read ? 'bg-[#1a1a1a]' : 'bg-[#24221f]'
+                        msg.is_read ? 'bg-ui-paper' : 'bg-ui-paper'
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-[#333333]">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-ui-rule">
                         <div className="flex flex-wrap items-center gap-2.5">
                           {!msg.is_read && (
-                            <span className="px-2 py-0.5 bg-[#16a34a] text-[#fcfbf9] font-mono font-bold text-[10px] uppercase">
+                            <span className="px-2 py-0.5 bg-emerald-700 text-white font-mono font-bold text-[11px] uppercase">
                               NEW
                             </span>
                           )}
-                          <span className="font-sans font-bold text-base text-[#fcfbf9]">
+                          <span className="font-sans font-bold text-base text-ui-ink">
                             {msg.name}
                           </span>
-                          <span className="font-mono font-semibold text-xs text-[#8c7355]">
+                          <span className="font-mono font-semibold text-xs text-ui-spot">
                             &lt;{msg.email}&gt;
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs text-[#d8d2c7]">
+                          <span className="px-2.5 py-0.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs text-ui-soft">
                             {msg.subject}
                           </span>
-                          <span className="font-mono font-semibold text-xs text-[#d8d2c7]/70">
+                          <span className="font-mono font-semibold text-xs text-ui-soft">
                             {msg.created_at
                               ? new Date(msg.created_at).toLocaleDateString(
                                   'id-ID',
@@ -4719,7 +4670,7 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      <p className="font-sans font-medium text-sm sm:text-base text-[#fcfbf9] leading-relaxed">
+                      <p className="font-sans font-medium text-sm sm:text-base text-ui-ink leading-relaxed">
                         {msg.message}
                       </p>
 
@@ -4727,9 +4678,9 @@ export default function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => toggleMessageRead(msg.id, msg.is_read)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141414] border border-[#444444] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#fcfbf9] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ui-paper border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-ink cursor-pointer"
                         >
-                          <Check className="w-3.5 h-3.5 text-[#16a34a]" />
+                          <Check className="w-3.5 h-3.5 text-ui-green-ink" />
                           <span>
                             {msg.is_read ? 'Mark as Unread' : 'Mark as Read'}
                           </span>
@@ -4751,7 +4702,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteMsgId(null)}
-                              className="px-2.5 py-1.5 bg-[#333333] text-[#fcfbf9] font-mono font-bold text-xs uppercase cursor-pointer"
+                              className="px-2.5 py-1.5 bg-ui-sheet text-ui-ink font-mono font-bold text-xs uppercase cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -4760,7 +4711,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteMsgId(msg.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-950/60 border border-red-800 hover:bg-red-800 font-mono font-bold text-xs text-red-200 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white font-mono font-bold text-xs text-ui-red-ink cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Delete</span>
@@ -4791,47 +4742,28 @@ export default function AdminDashboard() {
               initial={{ scale: 0.96, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.96, y: 16 }}
-              className="w-full max-w-2xl border border-[#8c7355] bg-[#1f1f1f] text-[#fcfbf9] p-4 sm:p-8 my-8"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="project-editor-title"
+              className="admin-dialog w-full max-w-3xl p-4 sm:p-8"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-[#333333]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-ui-rule">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase">
                     {editingProject ? 'UPDATE RECORD' : 'CREATE RECORD'} //
                     PUBLIC.PROJECTS
                   </span>
-                  <h3 className="font-display font-bold text-lg sm:text-2xl text-[#fcfbf9]">
+                  <h3 id="project-editor-title" className="font-display font-bold text-lg sm:text-2xl text-ui-ink">
                     {editingProject ? 'Edit Project' : 'Add New Project'}
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center border border-[#3a3835] bg-[#141414]">
-                    <button
-                      type="button"
-                                            onClick={() => handleSwitchEditLanguage('id')}
-                      className={`px-2.5 py-1.5 font-mono font-bold text-[11px] uppercase transition-colors cursor-pointer ${
-                        language === 'id'
-                          ? 'bg-[#8c7355] text-[#181818]'
-                          : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                      }`}
-                    >
-                      ID
-                    </button>
-                    <button
-                      type="button"
-                                            onClick={() => handleSwitchEditLanguage('en')}
-                      className={`px-2.5 py-1.5 font-mono font-bold text-[11px] uppercase transition-colors cursor-pointer ${
-                        language === 'en'
-                          ? 'bg-[#8c7355] text-[#181818]'
-                          : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                      }`}
-                    >
-                      EN
-                    </button>
-                  </div>
+                  <LanguageSwitch language={language} onChange={handleSwitchEditLanguage} />
                   <button
                     type="button"
+                    aria-label="Close project editor"
                     onClick={requestCloseProjectModal}
-                    className="p-2 border border-[#444444] text-[#d8d2c7] hover:text-[#fcfbf9] cursor-pointer"
+                    className="p-2 border border-ui-rule text-ui-soft hover:text-ui-ink cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -4839,7 +4771,7 @@ export default function AdminDashboard() {
               </div>
 
               <form onSubmit={handleSaveProject} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
                   <div className="sm:col-span-8">
                     {renderProjectFieldLabel('Project Title *', 'title')}
                     <input
@@ -4848,12 +4780,12 @@ export default function AdminDashboard() {
                       value={projectForm.title}
                       onChange={(e) => updateProjectLangField('title', e.target.value)}
                       placeholder="e.g. Chitanda Eru Bot"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-sm text-ui-ink outline-none"
                     />
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Year *
                     </label>
                     <input
@@ -4864,13 +4796,13 @@ export default function AdminDashboard() {
                         setProjectForm((p) => ({ ...p, year: e.target.value }))
                       }
                       placeholder="2025"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-bold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-bold text-sm text-ui-ink outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                     Category *
                   </label>
                   <select
@@ -4881,7 +4813,7 @@ export default function AdminDashboard() {
                         category: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-sm text-ui-ink outline-none"
                   >
                     {PROJECT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -4892,18 +4824,18 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* 16:9 Project Photo Uploader (Auto Convert to .webp + Supabase Storage) */}
-                <div className="p-4 bg-[#141414] border border-[#3a3835] space-y-3">
+                <div className="p-4 bg-ui-paper border border-ui-rule space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <span className="font-mono font-bold text-xs text-[#8c7355] uppercase block">
+                      <span className="font-mono font-bold text-xs text-ui-spot uppercase block">
                         PROJECT PHOTO (16:9 ASPECT RATIO — AUTO .WEBP)
                       </span>
-                      <span className="font-sans font-medium text-xs text-[#d8d2c7]">
+                      <span className="font-sans font-medium text-xs text-ui-soft">
                         File .jpg/.png/.jpeg otomatis dikonversi ke .webp &amp; diupload ke Supabase Storage
                       </span>
                     </div>
 
-                    <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0">
+                    <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-ui-ink text-ui-paper hover:bg-ui-spot hover:text-ui-paper font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingImage
@@ -4922,15 +4854,15 @@ export default function AdminDashboard() {
 
                   {/* Conversion & Upload Telemetry */}
                   {uploadStats && (
-                    <div className="p-2.5 bg-[#1f1f1f] border border-[#16a34a] flex flex-wrap items-center justify-between gap-2 font-mono font-bold text-xs">
-                      <span className="text-[#16a34a]">
+                    <div className="p-2.5 bg-ui-sheet border border-ui-green-ink flex flex-wrap items-center justify-between gap-2 font-mono font-bold text-xs">
+                      <span className="text-ui-green-ink">
                         ✓ {uploadStats.fileName} (
                         {uploadStats.wasConverted
                           ? `Converted ${uploadStats.originalKB}KB → ${uploadStats.webpKB}KB .webp`
                           : `${uploadStats.webpKB}KB .webp`}
                         )
                       </span>
-                      <span className="text-[#d8d2c7]">
+                      <span className="text-ui-soft">
                         {uploadStats.uploadedToSupabase
                           ? 'UPLOADED TO SUPABASE (.WEBP)'
                           : 'READY (.WEBP DATA)'}
@@ -4940,7 +4872,7 @@ export default function AdminDashboard() {
 
                   {/* 16:9 Live Preview + Optional Direct URL */}
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                    <div className="sm:col-span-5 aspect-video bg-[#1f1f1f] border border-[#3a3835] overflow-hidden flex items-center justify-center">
+                    <div className="sm:col-span-5 aspect-video bg-ui-sheet border border-ui-rule overflow-hidden flex items-center justify-center">
                       {projectForm.image_url ? (
                         <img
                           src={projectForm.image_url}
@@ -4948,14 +4880,14 @@ export default function AdminDashboard() {
                           className="w-full h-full object-cover object-top"
                         />
                       ) : (
-                        <span className="font-mono font-bold text-[10px] text-[#8c7355]">
+                        <span className="font-mono font-bold text-[11px] text-ui-spot">
                           16:9 PREVIEW EMPTY
                         </span>
                       )}
                     </div>
 
                     <div className="sm:col-span-7 space-y-2">
-                      <label className="block font-mono font-bold text-[11px] text-[#d8d2c7] uppercase">
+                      <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase">
                         Atau Tempel URL Gambar (.webp) Secara Langsung
                       </label>
                       <input
@@ -4968,7 +4900,7 @@ export default function AdminDashboard() {
                           }))
                         }
                         placeholder="https://.../project-photo.webp"
-                        className="w-full px-3 py-2 bg-[#1f1f1f] border border-[#3a3835] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                        className="w-full px-3 py-2 bg-ui-sheet border border-ui-rule font-mono font-semibold text-xs text-ui-ink outline-none"
                       />
                     </div>
                   </div>
@@ -4978,19 +4910,19 @@ export default function AdminDashboard() {
                 {(projectForm.category === 'Visual Design' ||
                   (projectForm.gallery_items &&
                     projectForm.gallery_items.length > 0)) && (
-                  <div className="p-4 bg-[#141414] border-2 border-[#8c7355] space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#333333]">
+                  <div className="p-4 bg-ui-paper border-2 border-ui-spot space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ui-rule">
                       <div>
-                        <span className="font-mono font-bold text-xs text-[#8c7355] uppercase block">
+                        <span className="font-mono font-bold text-xs text-ui-spot uppercase block">
                           VISUAL DESIGN CAROUSEL GALLERY (ORIGINAL SIZE .WEBP)
                         </span>
-                        <span className="font-sans font-medium text-xs text-[#d8d2c7]">
+                        <span className="font-sans font-medium text-xs text-ui-soft">
                           Upload banyak desain sekaligus (ukuran asli dipertahankan, otomatis .webp). Setiap desain memiliki Judul &amp; Link Postingan (Instagram/Sosmed).
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#8c7355] text-[#181818] hover:bg-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-ui-ink text-ui-paper hover:bg-ui-spot font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">
                           <Upload className="w-3.5 h-3.5" />
                           <span>
                             {uploadingGalleryImage
@@ -5010,7 +4942,7 @@ export default function AdminDashboard() {
                         <button
                           type="button"
                           onClick={handleAddEmptyGallerySlide}
-                          className="inline-flex items-center gap-1 px-3 py-2 bg-[#1f1f1f] border border-[#444444] hover:border-[#fcfbf9] font-mono font-bold text-xs text-[#fcfbf9] uppercase cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-2 bg-ui-sheet border border-ui-rule hover:border-ui-ink font-mono font-bold text-xs text-ui-ink uppercase cursor-pointer"
                           title="Tambah Slide via URL"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -5022,24 +4954,24 @@ export default function AdminDashboard() {
                     {/* List of Carousel Slides */}
                     {(!projectForm.gallery_items ||
                       projectForm.gallery_items.length === 0) ? (
-                      <div className="p-4 sm:p-6 text-center border border-dashed border-[#3a3835] bg-[#1a1a1a]">
-                        <ImageIcon className="w-6 h-6 text-[#8c7355] mx-auto mb-2" />
-                        <p className="font-mono font-bold text-xs text-[#d8d2c7] uppercase">
+                      <div className="p-4 sm:p-6 text-center border border-dashed border-ui-rule bg-ui-paper">
+                        <ImageIcon className="w-6 h-6 text-ui-spot mx-auto mb-2" />
+                        <p className="font-mono font-bold text-xs text-ui-soft uppercase">
                           Belum ada item desain di Carousel ini
                         </p>
-                        <p className="font-sans font-medium text-xs text-[#d8d2c7]/70 mt-1">
+                        <p className="font-sans font-medium text-xs text-ui-soft mt-1">
                           Klik tombol &ldquo;+ Upload Desain (Bisa Banyak)&rdquo; di atas untuk mengunggah poster, feed Instagram, atau karya desain dengan ukuran asli (.webp).
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                      <div className="space-y-3 sm:max-h-80 sm:overflow-y-auto sm:pr-1">
                         {projectForm.gallery_items.map((slide, idx) => (
                           <div
                             key={slide.id || idx}
-                            className="p-3 bg-[#1f1f1f] border border-[#3a3835] grid grid-cols-1 sm:grid-cols-12 gap-3 items-start"
+                            className="p-3 bg-ui-sheet border border-ui-rule grid grid-cols-1 sm:grid-cols-12 gap-3 items-start"
                           >
                             {/* Slide Thumbnail (Original Ratio Preview) */}
-                            <div className="sm:col-span-3 bg-[#141414] border border-[#333333] h-28 flex flex-col items-center justify-center overflow-hidden relative">
+                            <div className="sm:col-span-3 bg-ui-paper border border-ui-rule h-28 flex flex-col items-center justify-center overflow-hidden relative">
                               {slide.image_url ? (
                                 <img
                                   src={slide.image_url}
@@ -5047,15 +4979,15 @@ export default function AdminDashboard() {
                                   className="max-w-full max-h-full w-auto h-auto object-contain"
                                 />
                               ) : (
-                                <span className="font-mono font-bold text-[10px] text-[#8c7355]">
+                                <span className="font-mono font-bold text-[11px] text-ui-spot">
                                   NO IMAGE
                                 </span>
                               )}
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-[#181818]/90 text-[#8c7355] font-mono font-bold text-[10px]">
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-ui-paper text-ui-spot font-mono font-bold text-[11px]">
                                 #{String(idx + 1).padStart(2, '0')}
                               </span>
                               {slide.width && slide.height && (
-                                <span className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-[#181818]/90 text-[#16a34a] font-mono font-bold text-[9px]">
+                                <span className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-ui-paper text-ui-green-ink font-mono font-bold text-[9px]">
                                   {slide.width}×{slide.height}
                                 </span>
                               )}
@@ -5066,11 +4998,11 @@ export default function AdminDashboard() {
                               <div>
                                 <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                                   <div className="flex items-center gap-1.5">
-                                    <label className="block font-mono font-bold text-[10px] text-[#8c7355] uppercase">
+                                    <label className="block font-mono font-bold text-[11px] text-ui-spot uppercase">
                                       Judul Karya Desain #{idx + 1} *
                                     </label>
                                     {modalChangedFields[`proj.gallery.${idx}.title`] === (language === 'id' ? 'en' : 'id') && (
-                                      <span className="px-1.5 py-0.5 bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-bold text-[10px] uppercase animate-pulse">
+                                      <span className="px-1.5 py-0.5 bg-amber-500/20 border border-amber-400 text-ui-amber-ink font-mono font-bold text-[11px] uppercase">
                                         ● Berubah di {language === 'id' ? 'EN' : 'ID'}
                                       </span>
                                     )}
@@ -5080,7 +5012,7 @@ export default function AdminDashboard() {
                                     onClick={() => handleTranslateGallerySlideTitle(idx)}
                                     disabled={translatingFieldKey === `proj.gallery.${idx}.title`}
                                     title="Terjemahkan judul dari bahasa lainnya"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#141414] text-[#8c7355] border border-[#3a3835] hover:border-[#8c7355] font-mono font-bold text-[10px] uppercase cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-ui-paper text-ui-spot border border-ui-rule hover:border-ui-spot font-mono font-bold text-[11px] uppercase cursor-pointer"
                                   >
                                     <Languages className="w-3 h-3" />
                                     <span>{language === 'id' ? 'EN → ID' : 'ID → EN'}</span>
@@ -5098,13 +5030,13 @@ export default function AdminDashboard() {
                                     )
                                   }
                                   placeholder="cth. Poster Seminar Nasional HIMATIKA 2024"
-                                  className="w-full px-2.5 py-1.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-xs text-[#fcfbf9] outline-none"
+                                  className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-xs text-ui-ink outline-none"
                                 />
                               </div>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
-                                  <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                                  <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                                     Link Postingan (Instagram / Sosmed)
                                   </label>
                                   <input
@@ -5118,12 +5050,12 @@ export default function AdminDashboard() {
                                       )
                                     }
                                     placeholder="https://instagram.com/p/..."
-                                    className="w-full px-2.5 py-1.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-semibold text-[11px] text-[#fcfbf9] outline-none"
+                                    className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-semibold text-[11px] text-ui-ink outline-none"
                                   />
                                 </div>
 
                                 <div>
-                                  <label className="block font-mono font-bold text-[10px] text-[#d8d2c7] uppercase mb-1">
+                                  <label className="block font-mono font-bold text-[11px] text-ui-soft uppercase mb-1">
                                     URL Gambar (.webp)
                                   </label>
                                   <input
@@ -5137,7 +5069,7 @@ export default function AdminDashboard() {
                                       )
                                     }
                                     placeholder="https://.../design.webp"
-                                    className="w-full px-2.5 py-1.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-semibold text-[11px] text-[#fcfbf9] outline-none"
+                                    className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-semibold text-[11px] text-ui-ink outline-none"
                                   />
                                 </div>
                               </div>
@@ -5148,7 +5080,7 @@ export default function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveGallerySlide(idx)}
-                                className="p-2 bg-red-950/60 border border-red-800 hover:bg-red-800 text-red-200 cursor-pointer"
+                                className="p-2 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white text-ui-red-ink cursor-pointer"
                                 title="Hapus desain ini dari carousel"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -5169,12 +5101,12 @@ export default function AdminDashboard() {
                     value={projectForm.description}
                     onChange={(e) => updateProjectLangField('description', e.target.value)}
                     placeholder="Deskripsi teknis dan dampak proyek..."
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                     Tech Stack (Pisahkan dengan koma) *
                   </label>
                   <input
@@ -5188,13 +5120,13 @@ export default function AdminDashboard() {
                       }))
                     }
                     placeholder="Next.js 15, TypeScript, Tailwind CSS, Supabase"
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-bold text-xs text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-bold text-xs text-ui-ink outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Live Preview URL
                     </label>
                     <input
@@ -5207,12 +5139,12 @@ export default function AdminDashboard() {
                         }))
                       }
                       placeholder="https://github.com/irfanhariyanto"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-semibold text-xs text-ui-ink outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Source Repository URL
                     </label>
                     <input
@@ -5225,22 +5157,22 @@ export default function AdminDashboard() {
                         }))
                       }
                       placeholder="https://github.com/irfanhariyanto"
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-semibold text-xs text-ui-ink outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#333333] flex items-center justify-end gap-3">
+                <div className="pt-4 border-t border-ui-rule flex items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={requestCloseProjectModal}
-                    className="px-4 py-2.5 bg-[#141414] border border-[#444444] font-mono font-bold text-xs uppercase text-[#d8d2c7] cursor-pointer"
+                    className="px-4 py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs uppercase text-ui-soft cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="px-6 py-2.5 bg-ui-ink text-ui-paper hover:bg-ui-spot hover:text-ui-paper font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {editingProject ? 'Save Changes' : 'Create Project'}
                   </button>
@@ -5266,49 +5198,26 @@ export default function AdminDashboard() {
               initial={{ scale: 0.96, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.96, y: 16 }}
-              className="w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-[#8c7355] bg-[#1f1f1f] text-[#fcfbf9] p-4 sm:p-8 my-auto shadow-2xl"
+              className="w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-ui-spot bg-ui-sheet text-ui-ink p-4 sm:p-8 my-auto shadow-2xl"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-[#333333]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-ui-rule">
                 <div>
-                  <span className="font-mono font-bold text-xs text-[#8c7355] uppercase">
+                  <span className="font-mono font-bold text-xs text-ui-spot uppercase">
                     {editingExp ? 'UPDATE RECORD' : 'CREATE RECORD'} //
                     PUBLIC.EXPERIENCES
                   </span>
-                  <h3 className="font-display font-bold text-lg sm:text-2xl text-[#fcfbf9]">
+                  <h3 className="font-display font-bold text-lg sm:text-2xl text-ui-ink">
                     {editingExp
                       ? 'Edit Experience'
                       : 'Add Experience / Education'}
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center border border-[#3a3835] bg-[#141414]">
-                    <button
-                      type="button"
-                                            onClick={() => handleSwitchEditLanguage('id')}
-                      className={`px-2.5 py-1.5 font-mono font-bold text-[11px] uppercase transition-colors cursor-pointer ${
-                        language === 'id'
-                          ? 'bg-[#8c7355] text-[#181818]'
-                          : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                      }`}
-                    >
-                      ID
-                    </button>
-                    <button
-                      type="button"
-                                            onClick={() => handleSwitchEditLanguage('en')}
-                      className={`px-2.5 py-1.5 font-mono font-bold text-[11px] uppercase transition-colors cursor-pointer ${
-                        language === 'en'
-                          ? 'bg-[#8c7355] text-[#181818]'
-                          : 'text-[#d8d2c7] hover:text-[#fcfbf9]'
-                      }`}
-                    >
-                      EN
-                    </button>
-                  </div>
+                  <LanguageSwitch language={language} onChange={handleSwitchEditLanguage} />
                   <button
                     type="button"
                     onClick={requestCloseExpModal}
-                    className="p-2 border border-[#444444] text-[#d8d2c7] hover:text-[#fcfbf9] cursor-pointer"
+                    className="p-2 border border-ui-rule text-ui-soft hover:text-ui-ink cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -5318,7 +5227,7 @@ export default function AdminDashboard() {
               <form onSubmit={handleSaveExp} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                    <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                       Record Type *
                     </label>
                     <select
@@ -5326,7 +5235,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setExpForm((p) => ({ ...p, type: e.target.value }))
                       }
-                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                     >
                       <option value="work">Work / Organization</option>
                       <option value="education">Education</option>
@@ -5336,7 +5245,7 @@ export default function AdminDashboard() {
                   {/* Periode Terpisah: Tahun Mulai & Tahun Selesai */}
                   {(!expForm.sub_experiences || expForm.sub_experiences.length === 0) ? (
                     <div>
-                      <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1 sm:mb-1.5">
+                      <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1 sm:mb-1.5">
                         Tahun Periode *
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -5357,7 +5266,7 @@ export default function AdminDashboard() {
                               });
                             }}
                             placeholder="Mulai (e.g. 2024)"
-                            className="w-full px-2.5 py-2 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs sm:text-sm text-[#fcfbf9] outline-none"
+                            className="w-full px-2.5 py-2 bg-ui-paper border border-ui-rule font-mono font-bold text-xs sm:text-sm text-ui-ink outline-none"
                           />
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -5375,11 +5284,11 @@ export default function AdminDashboard() {
                               }));
                             }}
                             placeholder="Selesai (e.g. 2025)"
-                            className={`w-full px-2.5 py-2 bg-[#141414] border border-[#3a3835] font-mono font-bold text-xs sm:text-sm text-[#fcfbf9] outline-none ${
-                              expForm.is_current ? 'opacity-60 cursor-not-allowed text-[#8c7355]' : ''
+                            className={`w-full px-2.5 py-2 bg-ui-paper border border-ui-rule font-mono font-bold text-xs sm:text-sm text-ui-ink outline-none ${
+                              expForm.is_current ? 'opacity-60 cursor-not-allowed text-ui-spot' : ''
                             }`}
                           />
-                          <label className="flex items-center gap-1 font-mono text-[10px] sm:text-[11px] text-[#d8d2c7] shrink-0 cursor-pointer select-none">
+                          <label className="flex items-center gap-1 font-mono text-[11px] sm:text-[11px] text-ui-soft shrink-0 cursor-pointer select-none">
                             <input
                               type="checkbox"
                               checked={!!expForm.is_current}
@@ -5402,10 +5311,10 @@ export default function AdminDashboard() {
                   ) : (
                     <div>
                       <div className="flex items-center justify-between mb-1 sm:mb-1.5">
-                        <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase">
+                        <label className="block font-mono font-bold text-xs text-ui-soft uppercase">
                           Period (Auto Dihitung)
                         </label>
-                        <span className="font-mono text-[10px] text-[#8c7355] font-semibold">
+                        <span className="font-mono text-[11px] text-ui-spot font-semibold">
                           Dari Sub-Roles
                         </span>
                       </div>
@@ -5413,7 +5322,7 @@ export default function AdminDashboard() {
                         type="text"
                         disabled
                         value="Otomatis dihitung dari periode sub-experience"
-                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-mono font-bold text-sm text-[#8c857b] opacity-60 cursor-not-allowed outline-none"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-sm text-ui-soft opacity-60 cursor-not-allowed outline-none"
                       />
                     </div>
                   )}
@@ -5427,7 +5336,7 @@ export default function AdminDashboard() {
                     value={expForm.company}
                     onChange={(e) => updateExpLangField('company', e.target.value)}
                     placeholder="e.g. Universitas Wiraraja Sumenep"
-                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
 
@@ -5442,7 +5351,7 @@ export default function AdminDashboard() {
                         value={expForm.role}
                         onChange={(e) => updateExpLangField('role', e.target.value)}
                         placeholder="e.g. Freelance Software Engineer & Visual Designer"
-                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                       />
                     </div>
 
@@ -5454,37 +5363,37 @@ export default function AdminDashboard() {
                         value={expForm.description_bullets}
                         onChange={(e) => updateExpLangField('description_bullets', e.target.value)}
                         placeholder="Tulis deskripsi tanggung jawab atau fokus studi..."
-                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-[#141414] border border-[#3a3835] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                        className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-ui-paper border border-ui-rule font-sans font-semibold text-sm text-ui-ink outline-none"
                       />
                     </div>
                   </>
                 ) : (
-                  <div className="p-3 bg-[#181818] border border-[#2b2b2b] flex items-center justify-between text-xs text-[#d8d2c7]">
+                  <div className="p-3 bg-ui-paper border border-ui-rule flex items-center justify-between text-xs text-ui-soft">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#8c7355]" />
+                      <span className="w-2 h-2 rounded-full bg-ui-ink" />
                       <span>Mode LinkedIn aktif: Jabatan & Tanggung Jawab dikelola via <strong>Sub-Experiences</strong> di bawah.</span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#8c7355] font-bold">
+                    <span className="font-mono text-[11px] text-ui-spot font-bold">
                       {expForm.sub_experiences.length} SUB-ROLES
                     </span>
                   </div>
                 )}
 
                 {/* Nested Sub-Experiences (LinkedIn Style) */}
-                <div className="pt-3 border-t border-[#333333]">
+                <div className="pt-3 border-t border-ui-rule">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <span className="block font-mono font-bold text-xs text-[#8c7355] uppercase">
+                      <span className="block font-mono font-bold text-xs text-ui-spot uppercase">
                         SUB-EXPERIENCES // LINKEDIN STYLE
                       </span>
-                      <p className="text-xs text-[#8c857b] font-medium">
+                      <p className="text-xs text-ui-soft font-medium">
                         Tambahkan multi-posisi/peran dalam satu institusi/perusahaan (opsional).
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddSubExp}
-                      className="px-3 py-1.5 bg-[#141414] hover:bg-[#8c7355] hover:text-[#181818] border border-[#3a3835] text-[#d8d2c7] font-mono font-bold text-xs uppercase transition-colors cursor-pointer"
+                      className="px-3 py-1.5 bg-ui-paper hover:bg-ui-ink hover:text-ui-paper border border-ui-rule text-ui-soft font-mono font-bold text-xs uppercase transition-colors cursor-pointer"
                     >
                       + Add Sub-Role
                     </button>
@@ -5496,16 +5405,16 @@ export default function AdminDashboard() {
                         {expForm.sub_experiences.map((sub, sIdx) => (
                           <div
                             key={sub.id || sIdx}
-                            className="p-3.5 sm:p-4 bg-[#141414] border border-[#3a3835] relative group/subitem"
+                            className="p-3.5 sm:p-4 bg-ui-paper border border-ui-rule relative group/subitem"
                           >
-                            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-[#262626]">
-                              <span className="font-mono font-bold text-[11px] text-[#8c7355]">
+                            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-ui-rule">
+                              <span className="font-mono font-bold text-[11px] text-ui-spot">
                                 SUB-ROLE #{sIdx + 1}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveSubExp(sub.id)}
-                                className="text-red-400 hover:text-red-300 font-mono text-xs uppercase cursor-pointer"
+                                className="text-ui-red-ink hover:text-ui-red-ink font-mono text-xs uppercase cursor-pointer"
                               >
                                 Remove
                               </button>
@@ -5530,11 +5439,11 @@ export default function AdminDashboard() {
                                     )
                                   }
                                   placeholder="e.g. Lead Designer / Frontend Dev"
-                                  className="w-full px-2.5 py-1.5 bg-[#1a1a1a] border border-[#3a3835] text-xs font-sans text-[#fcfbf9] outline-none"
+                                  className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule text-xs font-sans text-ui-ink outline-none"
                                 />
                               </div>
                               <div>
-                                <label className="block font-mono text-[10px] sm:text-[11px] text-[#d8d2c7] uppercase mb-1">
+                                <label className="block font-mono text-[11px] sm:text-[11px] text-ui-soft uppercase mb-1">
                                   Periode Tahun *
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
@@ -5556,7 +5465,7 @@ export default function AdminDashboard() {
                                       }));
                                     }}
                                     placeholder="Mulai (e.g. 2024)"
-                                    className="w-full px-2.5 py-1.5 bg-[#1a1a1a] border border-[#3a3835] text-xs font-mono text-[#fcfbf9] outline-none"
+                                    className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule text-xs font-mono text-ui-ink outline-none"
                                   />
                                   <div className="flex items-center gap-1.5">
                                     <input
@@ -5578,11 +5487,11 @@ export default function AdminDashboard() {
                                         }));
                                       }}
                                       placeholder="Selesai (e.g. 2025)"
-                                      className={`w-full px-2.5 py-1.5 bg-[#1a1a1a] border border-[#3a3835] text-xs font-mono text-[#fcfbf9] outline-none ${
-                                        sub.is_current ? 'opacity-60 cursor-not-allowed text-[#8c7355]' : ''
+                                      className={`w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule text-xs font-mono text-ui-ink outline-none ${
+                                        sub.is_current ? 'opacity-60 cursor-not-allowed text-ui-spot' : ''
                                       }`}
                                     />
-                                    <label className="flex items-center gap-1 font-mono text-[10px] text-[#d8d2c7] shrink-0 cursor-pointer select-none">
+                                    <label className="flex items-center gap-1 font-mono text-[11px] text-ui-soft shrink-0 cursor-pointer select-none">
                                       <input
                                         type="checkbox"
                                         checked={!!sub.is_current}
@@ -5629,7 +5538,7 @@ export default function AdminDashboard() {
                                   )
                                 }
                                 placeholder="Satu poin per baris..."
-                                className="w-full px-2.5 py-1.5 bg-[#1a1a1a] border border-[#3a3835] text-xs font-sans text-[#fcfbf9] outline-none"
+                                className="w-full px-2.5 py-1.5 bg-ui-paper border border-ui-rule text-xs font-sans text-ui-ink outline-none"
                               />
                             </div>
                           </div>
@@ -5638,17 +5547,17 @@ export default function AdminDashboard() {
                     )}
                 </div>
 
-                <div className="pt-4 border-t border-[#333333] flex items-center justify-end gap-3">
+                <div className="pt-4 border-t border-ui-rule flex items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={requestCloseExpModal}
-                    className="px-4 py-2.5 bg-[#141414] border border-[#444444] font-mono font-bold text-xs uppercase text-[#d8d2c7] cursor-pointer"
+                    className="px-4 py-2.5 bg-ui-paper border border-ui-rule font-mono font-bold text-xs uppercase text-ui-soft cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="px-6 py-2.5 bg-ui-ink text-ui-paper hover:bg-ui-spot hover:text-ui-paper font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {editingExp ? 'Save Changes' : 'Add Record'}
                   </button>
@@ -5683,30 +5592,30 @@ export default function AdminDashboard() {
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[90vh] overflow-y-auto border border-amber-400/70 bg-[#1f1f1f] text-[#fcfbf9] shadow-2xl"
+              className="w-full max-w-md max-h-[90vh] overflow-y-auto border border-amber-400/70 bg-ui-sheet text-ui-ink shadow-2xl"
             >
               <div className="h-1 w-full bg-amber-400" />
               <div className="p-4 sm:p-7">
                 <div className="flex items-start gap-4">
                   <div className="shrink-0 w-11 h-11 flex items-center justify-center bg-amber-400/15 border border-amber-400/60">
                     <AlertTriangle
-                      className="w-5 h-5 text-amber-300"
+                      className="w-5 h-5 text-ui-amber-ink"
                       aria-hidden="true"
                     />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-mono font-bold text-[10px] text-amber-300 uppercase tracking-widest">
+                    <span className="font-mono font-bold text-[11px] text-ui-amber-ink uppercase tracking-widest">
                       UNSAVED CHANGES
                     </span>
                     <h3
                       id="confirm-dialog-title"
-                      className="font-display font-bold text-base sm:text-xl text-[#fcfbf9] mt-0.5"
+                      className="font-display font-bold text-base sm:text-xl text-ui-ink mt-0.5"
                     >
                       {confirmDialog.title}
                     </h3>
                     <p
                       id="confirm-dialog-desc"
-                      className="mt-2 font-sans font-medium text-xs sm:text-sm text-[#d8d2c7] leading-relaxed"
+                      className="mt-2 font-sans font-medium text-xs sm:text-sm text-ui-soft leading-relaxed"
                     >
                       {confirmDialog.message}
                     </p>
@@ -5721,7 +5630,7 @@ export default function AdminDashboard() {
                       closeConfirmDialog();
                       action?.();
                     }}
-                    className="min-h-[44px] px-3 py-2 sm:px-5 sm:py-2.5 bg-red-950/60 border border-red-700 hover:bg-red-700 text-red-100 font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 sm:px-5 sm:py-2.5 bg-red-500/10 border border-red-500/40 hover:bg-red-800 hover:text-white text-ui-red-ink font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {confirmDialog.confirmLabel}
                   </button>
@@ -5729,7 +5638,7 @@ export default function AdminDashboard() {
                     type="button"
                     autoFocus
                     onClick={closeConfirmDialog}
-                    className="min-h-[44px] px-3 py-2 sm:px-5 sm:py-2.5 bg-[#fcfbf9] text-[#181818] hover:bg-amber-400 font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 sm:px-5 sm:py-2.5 bg-ui-ink text-ui-paper hover:bg-amber-400 font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {confirmDialog.cancelLabel}
                   </button>
@@ -5747,10 +5656,14 @@ export default function AdminDashboard() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
-            className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50 max-w-[calc(100vw-1.5rem)] px-3 py-2.5 sm:px-5 sm:py-3.5 bg-[#fcfbf9] text-[#181818] border-2 border-[#8c7355] shadow-editorial flex items-center gap-3"
+            className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50 max-w-[calc(100vw-1.5rem)] px-3 py-2.5 sm:px-5 sm:py-3.5 bg-ui-sheet text-ui-ink rounded-xl border border-ui-rule shadow-lg flex items-center gap-3"
           >
-            <CheckCircle2 className="w-5 h-5 text-[#16a34a] shrink-0" />
-            <span className="font-mono font-bold text-xs">{toast.text}</span>
+            {toast.type === 'error' ? (
+              <span className="text-ui-red-ink font-bold" aria-hidden="true">!</span>
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-ui-green-ink shrink-0" />
+            )}
+            <span role="status" className="font-semibold text-sm">{toast.text}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -5768,14 +5681,14 @@ export default function AdminDashboard() {
               initial={{ scale: 0.96, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.96, y: 16 }}
-              className="w-full max-w-lg border border-[#8c7355] bg-[#1f1f1f] text-[#fcfbf9] p-4 sm:p-7 shadow-2xl"
+              className="w-full max-w-lg border border-ui-spot bg-ui-sheet text-ui-ink p-4 sm:p-7 shadow-2xl"
             >
-              <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#333333]">
+              <div className="flex items-center justify-between pb-4 mb-5 border-b border-ui-rule">
                 <div>
-                  <span className="font-mono font-bold text-[10px] text-[#8c7355] uppercase tracking-wider block">
+                  <span className="font-mono font-bold text-[11px] text-ui-spot uppercase tracking-wider block">
                     {editingShortlink ? 'EDIT SHORTLINK' : 'CREATE NEW SHORTLINK'}
                   </span>
-                  <h3 className="font-display font-bold text-lg sm:text-xl text-[#fcfbf9]">
+                  <h3 className="font-display font-bold text-lg sm:text-xl text-ui-ink">
                     {editingShortlink ? 'Edit Tautan Pendek' : 'Buat Tautan Pendek Baru'}
                   </h3>
                 </div>
@@ -5785,7 +5698,7 @@ export default function AdminDashboard() {
                     setShortlinkModalOpen(false);
                     setEditingShortlink(null);
                   }}
-                  className="p-1.5 border border-[#3a3835] text-[#d8d2c7] hover:text-[#fcfbf9] cursor-pointer"
+                  className="p-1.5 border border-ui-rule text-ui-soft hover:text-ui-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -5793,7 +5706,7 @@ export default function AdminDashboard() {
 
               <form onSubmit={handleSaveShortlink} className="space-y-4">
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1">
                     Label / Nama Pengenal *
                   </label>
                   <input
@@ -5804,16 +5717,16 @@ export default function AdminDashboard() {
                       setShortlinkForm((prev) => ({ ...prev, label: e.target.value }))
                     }
                     placeholder="e.g. Kuesioner Skripsi / CV PDF / Chat WhatsApp"
-                    className="w-full px-3 py-2 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-sans font-semibold text-sm text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 bg-ui-paper border border-ui-rule focus:border-ui-spot font-sans font-semibold text-sm text-ui-ink outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1">
                     Slug / Path URL *
                   </label>
                   <div className="flex items-center">
-                    <span className="px-3 py-2 bg-[#141414] border-y border-l border-[#3a3835] font-mono text-xs text-[#8c7355] select-none">
+                    <span className="px-3 py-2 bg-ui-paper border-y border-l border-ui-rule font-mono text-xs text-ui-spot select-none">
                       irfanhariyanto.my.id/
                     </span>
                     <input
@@ -5830,16 +5743,16 @@ export default function AdminDashboard() {
                         }))
                       }
                       placeholder="kuesioner"
-                      className="flex-1 px-3 py-2 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-bold text-sm text-[#fcfbf9] outline-none"
+                      className="flex-1 px-3 py-2 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-bold text-sm text-ui-ink outline-none"
                     />
                   </div>
-                  <span className="text-[10px] font-mono text-[#8c857b] mt-1 block">
+                  <span className="text-[11px] font-mono text-ui-soft mt-1 block">
                     Gunakan huruf kecil, angka, dan tanda hubung (-). Contoh: <code>kuesioner</code>, <code>cv</code>, <code>wa</code>
                   </span>
                 </div>
 
                 <div>
-                  <label className="block font-mono font-bold text-[10px] sm:text-xs text-[#d8d2c7] uppercase mb-1">
+                  <label className="block font-mono font-bold text-xs text-ui-soft uppercase mb-1">
                     Target Destination URL (URL Tujuan) *
                   </label>
                   <input
@@ -5853,7 +5766,7 @@ export default function AdminDashboard() {
                       }))
                     }
                     placeholder="https://forms.gle/DjSMFttWzrQL2uEU9"
-                    className="w-full px-3 py-2 bg-[#141414] border border-[#3a3835] focus:border-[#8c7355] font-mono font-semibold text-xs text-[#fcfbf9] outline-none"
+                    className="w-full px-3 py-2 bg-ui-paper border border-ui-rule focus:border-ui-spot font-mono font-semibold text-xs text-ui-ink outline-none"
                   />
                 </div>
 
@@ -5870,26 +5783,26 @@ export default function AdminDashboard() {
                       }
                       className="accent-[#8c7355] w-4 h-4"
                     />
-                    <span className="font-mono text-xs text-[#d8d2c7]">
+                    <span className="font-mono text-xs text-ui-soft">
                       Status Aktif (Bisa diakses publik)
                     </span>
                   </label>
                 </div>
 
-                <div className="pt-4 border-t border-[#333333] flex items-center justify-end gap-3">
+                <div className="pt-4 border-t border-ui-rule flex items-center justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => {
                       setShortlinkModalOpen(false);
                       setEditingShortlink(null);
                     }}
-                    className="px-4 py-2 bg-[#141414] border border-[#444444] font-mono font-bold text-xs uppercase text-[#d8d2c7] cursor-pointer"
+                    className="px-4 py-2 bg-ui-paper border border-ui-rule font-mono font-bold text-xs uppercase text-ui-soft cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2 bg-[#fcfbf9] text-[#181818] hover:bg-[#8c7355] hover:text-[#fcfbf9] font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    className="px-6 py-2 bg-ui-ink text-ui-paper hover:bg-ui-spot hover:text-ui-paper font-mono font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {editingShortlink ? 'Simpan Perubahan' : 'Buat Shortlink'}
                   </button>

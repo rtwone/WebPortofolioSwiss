@@ -50,13 +50,12 @@ function resendApiDevPlugin(env) {
               'irfanhariyanto@gmail.com';
 
             if (!apiKey || apiKey.includes('re_your_api_key')) {
-              res.statusCode = 200;
+              res.statusCode = 503;
               res.end(
                 JSON.stringify({
-                  ok: true,
-                  simulated: true,
+                  ok: false,
                   message:
-                    'VITE_RESEND_API_KEY belum dikonfigurasi di .env (Mode Simulasi Aktif).',
+                    'Email service unavailable',
                 })
               );
               return;
@@ -132,8 +131,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-motion': ['framer-motion', 'lucide-react'],
-            'vendor-supabase': ['@supabase/supabase-js'],
           },
         },
       },
