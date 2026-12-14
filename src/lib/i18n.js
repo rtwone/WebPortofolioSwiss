@@ -249,7 +249,7 @@ export const BILINGUAL_SITE_DEFAULTS = {
       available: true,
       statusText: 'TERSEDIA UNTUK FREELANCE & KOLABORASI',
       locationText: 'BERBASIS DI SUMENEP, JAWA TIMUR — ID',
-      editionBadge: 'EDISI // 2025',
+      editionBadge: '2026',
       archiveLabel: 'ARSIP KREATIF & TEKNOLOGI',
       name: 'Irfan Hariyanto',
       subtitle:
@@ -391,7 +391,7 @@ export const BILINGUAL_SITE_DEFAULTS = {
       available: true,
       statusText: 'AVAILABLE FOR FREELANCE & COLLABORATION',
       locationText: 'BASED IN SUMENEP, EAST JAVA — ID',
-      editionBadge: 'EDITION // 2025',
+      editionBadge: '2026',
       archiveLabel: 'CREATIVE & TECH ARCHIVE',
       name: 'Irfan Hariyanto',
       subtitle:

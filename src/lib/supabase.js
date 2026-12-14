@@ -108,7 +108,7 @@ export const INITIAL_SITE_CONTENT = {
     available: true,
     statusText: 'AVAILABLE FOR FREELANCE & COLLABORATION',
     locationText: 'BASED IN SUMENEP, EAST JAVA — ID',
-    editionBadge: 'EDITION // 2025',
+    editionBadge: '2026',
     archiveLabel: 'ENGINEERING & VISUAL ARCHIVE',
     name: 'Irfan Hariyanto',
     subtitle:

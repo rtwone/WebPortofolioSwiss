@@ -126,7 +126,8 @@ html body .theme-portfolio header button[aria-label] svg { color: var(--ink) !im
   grid-template-columns: minmax(0,1.12fr) minmax(0,1fr);
   align-items: center;
   gap: 4%;
-  padding-block: clamp(3rem,5.1vw,5.5rem);
+  padding-top: clamp(1.5rem,3vw,3.25rem);
+  padding-bottom: clamp(2.5rem,4.5vw,4.5rem);
 }
 .folio-info, .folio figcaption, .folio-index small, .folio-index li span {
   font: 500 .74rem/1.5 var(--technical);
@@ -137,7 +138,7 @@ html body .theme-portfolio header button[aria-label] svg { color: var(--ink) !im
   font-size: clamp(4rem,10.1vw,8.15rem);
   line-height: .875;
   letter-spacing: -.068em;
-  margin: .24em 0 .18em -.055em;
+  margin: 0 0 .18em -.055em;
   font-weight: 700;
 }
 .folio h1::after { content: ""; display: inline-block; width: .14em; height: .14em; background: var(--signal); margin-left: .03em; }
@@ -226,7 +227,8 @@ html body #skills article, html body #skills article > div:last-child { backgrou
 }
 @media (max-width: 800px) {
   .folio-cover, .folio-index { grid-template-columns: minmax(0,1fr); gap: 2rem; padding-block: 2.25rem; }
-  .folio h1 { font-size: clamp(3.6rem,18.3vw,7.25rem); margin-block: .35em; }
+  .folio-cover { padding-top: 1.5rem; }
+  .folio h1 { font-size: clamp(3.6rem,18.3vw,7.25rem); margin: 0 0 .35em; }
   .folio figure { width: min(100%,28rem); margin: 0 auto; }
   .folio-copy p { max-width: 62ch; }
   .folio-info { font-size: .75rem; }

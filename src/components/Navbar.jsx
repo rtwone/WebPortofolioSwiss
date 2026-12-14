@@ -202,7 +202,7 @@ export default function Navbar() {
                   {t.nav.indexNavigation}
                 </span>
                 <span className="font-mono font-bold text-xs text-ui-ink px-2 py-0.5 bg-ui-paper border border-ui-rule">
-                  {heroConfig.editionBadge || 'EDITION // 2025'}
+                  {heroConfig.editionBadge || '2026'}
                 </span>
               </div>
 
