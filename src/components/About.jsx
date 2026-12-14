@@ -65,36 +65,38 @@ export default function About() {
         </div>
 
         {/* Main Content: 12-Column Swiss Grid */}
-        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left Column (7 Columns — Bio Narrative) */}
           <div
-            className="lg:col-span-7 space-y-6 min-w-0"
+            className="lg:col-span-7 flex flex-col min-w-0"
           >
-            <div className="p-4 sm:p-8 border border-[#d8d2c7] bg-[#fcfbf9]">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 sm:mb-6 border-b border-[#d8d2c7]">
-                <span className="font-mono font-bold text-xs sm:text-sm text-[#5c5852] uppercase tracking-wider">
-                  {about.dossierLabel || 'BIOGRAPHICAL DOSSIER // IRFAN HARIYANTO'}
-                </span>
+            <div className="flex-1 flex flex-col justify-between p-4 sm:p-8 border border-[#d8d2c7] bg-[#fcfbf9]">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 sm:mb-6 border-b border-[#d8d2c7]">
+                  <span className="font-mono font-bold text-xs sm:text-sm text-[#5c5852] uppercase tracking-wider">
+                    {about.dossierLabel || 'BIOGRAPHICAL DOSSIER // IRFAN HARIYANTO'}
+                  </span>
+                </div>
+
+                {/* Paragraph 1 */}
+                <p className="font-sans font-medium text-sm sm:text-base md:text-lg text-[#3a3835] leading-relaxed">
+                  {keepEnding(about.paragraph1)}
+                </p>
+
+                {/* Paragraph 2 */}
+                <p className="mt-4 sm:mt-5 font-sans font-medium text-sm sm:text-base md:text-lg text-[#3a3835] leading-relaxed">
+                  {keepEnding(about.paragraph2)}
+                </p>
+
+                {/* Editorial Callout Quote */}
+                {about.quote && (
+                  <blockquote className="mt-6 sm:mt-8 pl-4 sm:pl-5 border-l-2 border-[#8c7355] py-1">
+                    <p className="font-calligraphic font-bold italic text-xl sm:text-2xl md:text-3xl text-[#181818] leading-snug">
+                      &ldquo;{keepEnding(about.quote)}&rdquo;
+                    </p>
+                  </blockquote>
+                )}
               </div>
-
-              {/* Paragraph 1 */}
-              <p className="font-sans font-medium text-sm sm:text-base md:text-lg text-[#3a3835] leading-relaxed">
-                {keepEnding(about.paragraph1)}
-              </p>
-
-              {/* Paragraph 2 */}
-              <p className="mt-4 sm:mt-5 font-sans font-medium text-sm sm:text-base md:text-lg text-[#3a3835] leading-relaxed">
-                {keepEnding(about.paragraph2)}
-              </p>
-
-              {/* Editorial Callout Quote */}
-              {about.quote && (
-                <blockquote className="mt-6 sm:mt-8 pl-4 sm:pl-5 border-l-2 border-[#8c7355] py-1">
-                  <p className="font-calligraphic font-bold italic text-xl sm:text-2xl md:text-3xl text-[#181818] leading-snug">
-                    &ldquo;{keepEnding(about.quote)}&rdquo;
-                  </p>
-                </blockquote>
-              )}
 
               {/* Structured Profile Metadata Row */}
               <div className="mt-8 pt-6 border-t border-[#d8d2c7] grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,7 +136,7 @@ export default function About() {
 
           {/* Right Column (5 Columns — Key Highlights & Metrics Grid) */}
           <div
-            className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4"
+            className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 h-full"
           >
             {metrics.map((metric, idx) => {
               const IconComponent = METRIC_ICONS[idx % METRIC_ICONS.length];

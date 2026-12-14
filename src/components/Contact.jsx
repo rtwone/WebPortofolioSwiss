@@ -229,15 +229,16 @@ export default function Contact() {
         </div>
 
         {/* 2-Column Layout */}
-        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left Column (5 Cols): Direct Contact & Social Directory */}
           <div
-            className="lg:col-span-5 space-y-6 min-w-0"
+            className="lg:col-span-5 flex flex-col min-w-0"
           >
-            <div className="p-4 sm:p-8 border border-[#d8d2c7] bg-[#fcfbf9]">
-              <div className="font-mono font-bold text-xs sm:text-sm text-[#8c7355] uppercase tracking-wider mb-3">
-                {t.contact.dispatchLabel}
-              </div>
+            <div className="flex-1 flex flex-col justify-between p-4 sm:p-8 border border-[#d8d2c7] bg-[#fcfbf9]">
+              <div>
+                <div className="font-mono font-bold text-xs sm:text-sm text-[#8c7355] uppercase tracking-wider mb-3">
+                  {t.contact.dispatchLabel}
+                </div>
 
               <p className="font-sans font-medium text-sm sm:text-base md:text-lg text-[#3a3835] leading-relaxed">
                 {contactConfig.description}
@@ -280,6 +281,7 @@ export default function Contact() {
                     </>
                   )}
                 </button>
+              </div>
               </div>
 
               {/* Social Media Directory */}
@@ -325,9 +327,9 @@ export default function Contact() {
 
           {/* Right Column (7 Cols): Interactive Contact Form */}
           <div
-            className="lg:col-span-7 min-w-0"
+            className="lg:col-span-7 flex flex-col min-w-0"
           >
-            <div className="p-4 sm:p-8 lg:p-10 border border-[#d8d2c7] border-t-4 border-t-[#dc2626] bg-[#fcfbf9] shadow-sm">
+            <div className="flex-1 flex flex-col p-4 sm:p-8 lg:p-10 border border-[#d8d2c7] border-t-4 border-t-[#dc2626] bg-[#fcfbf9] shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 sm:mb-6 border-b border-[#d8d2c7]">
                 <div>
                   <span className="font-mono font-bold text-xs text-[color:var(--red-ink)] uppercase tracking-wider block">

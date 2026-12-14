@@ -225,10 +225,10 @@ export default function Experience() {
         </div>
 
         {/* 2-Column Side-by-Side Swiss Timeline Grid */}
-        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="mt-8 sm:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left Column (6 Cols): Work & Organization Experience */}
           <div
-            className="lg:col-span-6 min-w-0"
+            className="lg:col-span-6 min-w-0 flex flex-col"
           >
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#181818] text-[#fcfbf9] border-t-4 border-t-[#2563eb] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -246,7 +246,7 @@ export default function Experience() {
               </span>
             </div>
 
-            <div className="border-x border-b border-[#d8d2c7] bg-[#fcfbf9] divide-y divide-[#d8d2c7]">
+            <div className="flex-1 flex flex-col border-x border-b border-[#d8d2c7] bg-[#fcfbf9] divide-y divide-[#d8d2c7]">
               {workExperiences.map((item, idx) => {
                 const bullets = Array.isArray(item.description_bullets)
                   ? item.description_bullets
@@ -394,7 +394,7 @@ export default function Experience() {
 
           {/* Right Column (6 Cols): Education & Certifications */}
           <div
-            className="lg:col-span-6 space-y-6 min-w-0"
+            className="lg:col-span-6 flex flex-col gap-6 min-w-0"
           >
             <div>
               <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#181818] text-[#fcfbf9] border-t-4 border-t-[#dc2626] flex flex-wrap items-center justify-between gap-2">
@@ -553,7 +553,7 @@ export default function Experience() {
             </div>
 
             {/* Core Competencies & Focus Areas */}
-            <div className="border border-[#d8d2c7] border-t-4 border-t-[#059669] bg-[#fcfbf9] p-4 sm:p-8">
+            <div className="flex-1 flex flex-col border border-[#d8d2c7] border-t-4 border-t-[#059669] bg-[#fcfbf9] p-4 sm:p-8">
               <div className="pb-4 mb-4 sm:mb-5 border-b border-[#d8d2c7] flex items-center justify-between">
                 <div>
                   <span className="font-mono font-bold text-xs text-[color:var(--green-ink)] uppercase tracking-wider block">
@@ -568,7 +568,7 @@ export default function Experience() {
                 </span>
               </div>
 
-              <div className="space-y-4">
+              <div className="flex-1 flex flex-col justify-between gap-4">
                 {competencies.map((comp, idx) => {
                   const IconComponent =
                     comp.icon || PILLAR_ICONS[idx % PILLAR_ICONS.length];
